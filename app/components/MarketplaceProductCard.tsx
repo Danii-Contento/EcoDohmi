@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Clock, MapPin, Store } from "lucide-react";
+import { ArrowRight, Award, Clock, MapPin, ShoppingCart, Store } from "lucide-react";
 import { formatBs } from "@/app/lib/friendlyCopy";
 import {
   getCategoryOption,
@@ -15,14 +15,18 @@ interface MarketplaceProductCardProps {
   product: Product;
   disabled?: boolean;
   hideStoreLink?: boolean;
+  cartUnlocked?: boolean;
   onOrderClick: (product: Product) => void;
+  onAddToCart?: (product: Product) => void;
 }
 
 export function MarketplaceProductCard({
   product,
   disabled = false,
   hideStoreLink = false,
+  cartUnlocked = false,
   onOrderClick,
+  onAddToCart,
 }: MarketplaceProductCardProps) {
   const category = inferProductCategory(product);
   const categoryOption = getCategoryOption(category);
@@ -141,15 +145,30 @@ export function MarketplaceProductCard({
             </span>
           </div>
 
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => onOrderClick(product)}
-            className="min-h-[48px] px-4 rounded-xl eco-btn-cta font-brand text-[15px] font-bold active:scale-[0.98] transition disabled:opacity-60 inline-flex items-center gap-1.5 shrink-0"
-          >
-            <span>Pedir</span>
-            <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {cartUnlocked && onAddToCart && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onAddToCart(product)}
+                aria-label={`Añadir ${product.name} al carrito`}
+                className="min-h-[48px] px-3 rounded-xl eco-btn-ghost font-brand text-[13px] font-bold inline-flex items-center gap-1 active:scale-[0.98] transition disabled:opacity-60"
+              >
+                <ShoppingCart className="w-4 h-4 eco-text-altiplano" strokeWidth={2} />
+                <span>+ Carrito</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onOrderClick(product)}
+              className="min-h-[48px] px-4 rounded-xl eco-btn-cta font-brand text-[15px] font-bold active:scale-[0.98] transition disabled:opacity-60 inline-flex items-center gap-1.5 shrink-0"
+            >
+              <span>Pedir</span>
+              <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </article>

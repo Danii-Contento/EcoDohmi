@@ -13,6 +13,7 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { OmegaArcsBackdrop } from "@/app/components/OmegaArcsBackdrop";
+import { ENABLE_DELIVERY_MODE } from "@/app/lib/featureFlags";
 import { ECODOHMI_COPY } from "@/app/lib/friendlyCopy";
 import { getZoneName } from "@/app/lib/zonesElAlto";
 import { Product, User } from "@/app/types/ecodohmi";
@@ -135,9 +136,7 @@ export function MarketplaceHeroBanner({
             className="px-3.5 min-h-[42px] rounded-xl eco-inset text-[13px] font-medium inline-flex items-center gap-1.5 tabular-nums"
           >
             <UserIcon className="w-4 h-4 eco-text-altiplano" strokeWidth={2} />
-            <span>
-              {buyer.name.split(" ")[0]} · {buyer.loyaltyPoints ?? 0} pts
-            </span>
+            <span>{buyer.name.split(" ")[0]}</span>
           </Link>
         ) : (
           <button
@@ -146,34 +145,46 @@ export function MarketplaceHeroBanner({
             className="px-3.5 min-h-[44px] rounded-xl eco-btn-ghost text-[13px] font-medium inline-flex items-center gap-1.5"
           >
             <UserIcon className="w-4 h-4 eco-text-altiplano" strokeWidth={2} />
-            <span>Entrar / Puntos Dohmi</span>
+            <span>Ingresar con cuenta</span>
           </button>
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenMandado}
-        className="relative w-full rounded-2xl eco-card-terracota p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-terracota text-white flex items-center justify-center shrink-0">
-            <Bike className="w-5 h-5" strokeWidth={2} />
+      {ENABLE_DELIVERY_MODE ? (
+        <button
+          type="button"
+          onClick={onOpenMandado}
+          className="relative w-full rounded-2xl eco-card-terracota p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-terracota text-white flex items-center justify-center shrink-0">
+              <Bike className="w-5 h-5" strokeWidth={2} />
+            </div>
+            <div className="min-w-0">
+              <strong className="font-brand text-[16px] font-bold eco-text block">
+                ¿Necesitas un Mandado Libre?
+              </strong>
+              <span className="text-[13px] eco-text-muted block tabular-nums">
+                Movilidad sin emisiones (moto eléctrica / bici) · Bs 11–12
+              </span>
+            </div>
           </div>
-          <div className="min-w-0">
-            <strong className="font-brand text-[16px] font-bold eco-text block">
-              ¿Necesitas un Mandado Libre?
-            </strong>
-            <span className="text-[13px] eco-text-muted block tabular-nums">
-              Movilidad sin emisiones (moto eléctrica / bici) · Bs 11–12
-            </span>
+          <span className="px-3 min-h-[38px] rounded-xl bg-terracota text-white text-[13px] font-medium inline-flex items-center gap-1 shrink-0">
+            <span>Pedir</span>
+            <ArrowRight className="w-4 h-4" strokeWidth={2} />
+          </span>
+        </button>
+      ) : (
+        <div className="relative rounded-2xl eco-card-terracota p-3.5 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-terracota text-white flex items-center justify-center shrink-0">
+            <Store className="w-5 h-5" strokeWidth={2} />
           </div>
+          <p className="text-[13px] eco-text leading-snug">
+            <strong className="font-brand font-bold">Recoger en puesto activo (Bs 0):</strong>{" "}
+            elige tu plato, paga directo al QR de la Casera sin registro y pasa a recoger sin fila.
+          </p>
         </div>
-        <span className="px-3 min-h-[38px] rounded-xl bg-terracota text-white text-[13px] font-medium inline-flex items-center gap-1 shrink-0">
-          <span>Pedir</span>
-          <ArrowRight className="w-4 h-4" strokeWidth={2} />
-        </span>
-      </button>
+      )}
     </section>
   );
 }

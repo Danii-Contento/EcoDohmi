@@ -128,6 +128,39 @@ ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS fulfillment_type TEXT NOT NULL DEFAULT 'delivery'
   CHECK (fulfillment_type IN ('delivery', 'pickup'));
 
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS is_solidarity_meal BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS solidarity_extra_bs NUMERIC(8, 2) NOT NULL DEFAULT 0
+  CHECK (solidarity_extra_bs >= 0);
+
+-- 5. TABLA: partner_applications (Pre-registro y agenda de visita para Padrinos de Caseras y Eco-Riders)
+CREATE TABLE IF NOT EXISTS public.partner_applications (
+  id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  application_role TEXT NOT NULL CHECK (application_role IN ('rider', 'padrino')),
+  full_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  ci_number TEXT NOT NULL,
+  zone_id TEXT REFERENCES public.zones(id) ON DELETE SET NULL,
+  vehicle_type TEXT CHECK (vehicle_type IN ('bicicleta', 'moto_electrica', 'pie')),
+  visit_date TEXT NOT NULL,
+  visit_slot TEXT NOT NULL,
+  bonus_scheme_summary TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending_visit' CHECK (
+    status IN ('pending_visit', 'approved', 'rejected')
+  ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_partner_applications_role_status
+  ON public.partner_applications(application_role, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_partner_applications_user
+  ON public.partner_applications(user_id, created_at DESC);
+
+ALTER TABLE public.partner_applications ENABLE ROW LEVEL SECURITY;
+
 -- 5. TABLA: academy_progress (Progreso en "Aprende y Vende Más" — 4 cápsulas 3G)
 CREATE TABLE IF NOT EXISTS public.academy_progress (
   id TEXT PRIMARY KEY,

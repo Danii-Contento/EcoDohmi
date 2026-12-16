@@ -20,7 +20,8 @@ export type SupabaseTable =
   | "products"
   | "orders"
   | "academy_progress"
-  | "loyalty_stamps";
+  | "loyalty_stamps"
+  | "partner_applications";
 
 const SUPABASE_TIMEOUT_MS = 3500;
 const CIRCUIT_OPEN_MS = 60_000;

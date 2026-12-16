@@ -2,9 +2,11 @@ import {
   AcademyProgressItem,
   LoyaltyStamps,
   Order,
+  PartnerApplication,
   Product,
   User,
 } from "@/app/types/ecodohmi";
+import { createInitialOrdersSeed } from "./demoOrdersSeed";
 import { makeFoodIllustration } from "./demoIllustrations";
 
 export interface StoredUserRecord extends User {
@@ -17,6 +19,7 @@ export interface MemoryStoreState {
   orders: Order[];
   academyProgress: AcademyProgressItem[];
   loyaltyStamps: LoyaltyStamps[];
+  partnerApplications: PartnerApplication[];
 }
 
 export function getWeekBoundsIso(referenceDate = new Date()): {
@@ -227,148 +230,7 @@ function createInitialMemoryState(): MemoryStoreState {
     },
   ];
 
-  const orders: Order[] = [
-    {
-      id: "ord-demo-1001",
-      orderCode: "DOH-1001",
-      orderType: "store_order",
-      productId: "prd-demo-01",
-      productName: "Almuerzo Completo Casero (Sopa + Segundo)",
-      quantity: 2,
-      specialNotes: "Con bastante llajwa aparte, por favor.",
-      sellerId: "mer-demo-casera-01",
-      sellerName: "Cocina de Doña Rosa",
-      sellerPhone: "+59170000002",
-      buyerId: "usr-demo-vecino-01",
-      buyerName: "Mateo Quispe (Demo)",
-      buyerPhone: "+59160000001",
-      fulfillmentType: "delivery",
-      originZoneId: "ciudad-satelite",
-      destinationZoneId: "plan-405-482",
-      pickupAddress: "Ciudad Satélite, Av. Alfredo Sanjinés #42",
-      deliveryAddress: "Plan 405, Calle 3 #118 (puerta verde)",
-      referenceCapBs: 0,
-      productSubtotalBs: 32,
-      deliveryFeeBs: 11,
-      paymentMethod: "casera_qr_direct",
-      pickupPin: "3841",
-      deliveryPin: "7294",
-      pickupPinVerifiedAt: now,
-      deliveryPinVerifiedAt: now,
-      riderId: "rid-demo-rider-01",
-      riderName: "Lucas Condori (Demo)",
-      riderPhone: "+59170000003",
-      vehicleType: "moto_electrica",
-      status: "delivered",
-      whatsappDispatchedAt: now,
-      createdAt: now,
-    },
-    {
-      id: "ord-demo-1004",
-      orderCode: "DOH-1004",
-      orderType: "store_order",
-      productId: "prd-demo-02",
-      productName: "Combo Api Morado + 2 Pasteles de Queso",
-      quantity: 1,
-      specialNotes: "",
-      sellerId: "mer-demo-casera-01",
-      sellerName: "Cocina de Doña Rosa",
-      sellerPhone: "+59170000002",
-      buyerId: "usr-demo-vecino-01",
-      buyerName: "Mateo Quispe (Demo)",
-      buyerPhone: "+59160000001",
-      fulfillmentType: "pickup",
-      originZoneId: "ciudad-satelite",
-      destinationZoneId: "ciudad-satelite",
-      pickupAddress: "Ciudad Satélite, Av. Alfredo Sanjinés #42",
-      deliveryAddress: "Ciudad Satélite, Av. Alfredo Sanjinés #42",
-      referenceCapBs: 0,
-      productSubtotalBs: 12,
-      deliveryFeeBs: 0,
-      paymentMethod: "casera_qr_direct",
-      pickupPin: "4410",
-      deliveryPin: "4410",
-      pickupPinVerifiedAt: now,
-      deliveryPinVerifiedAt: now,
-      riderId: null,
-      riderName: null,
-      riderPhone: null,
-      vehicleType: "pickup",
-      status: "delivered",
-      whatsappDispatchedAt: now,
-      createdAt: now,
-    },
-    {
-      id: "ord-demo-1002",
-      orderCode: "DOH-1002",
-      orderType: "store_order",
-      productId: "prd-demo-02",
-      productName: "Combo Api Morado + 2 Pasteles de Queso",
-      quantity: 1,
-      specialNotes: "Bien calientito, esquina plaza Satélite.",
-      sellerId: "mer-demo-casera-01",
-      sellerName: "Cocina de Doña Rosa",
-      sellerPhone: "+59170000002",
-      buyerId: "usr-demo-vecino-01",
-      buyerName: "Mateo Quispe (Demo)",
-      buyerPhone: "+59160000001",
-      fulfillmentType: "delivery",
-      originZoneId: "ciudad-satelite",
-      destinationZoneId: "ciudad-satelite",
-      pickupAddress: "Ciudad Satélite, Av. Alfredo Sanjinés #42",
-      deliveryAddress: "Ciudad Satélite, Plaza del Tinku #15",
-      referenceCapBs: 0,
-      productSubtotalBs: 12,
-      deliveryFeeBs: 9,
-      paymentMethod: "casera_qr_direct",
-      pickupPin: "5129",
-      deliveryPin: "8462",
-      pickupPinVerifiedAt: null,
-      deliveryPinVerifiedAt: null,
-      riderId: null,
-      riderName: null,
-      riderPhone: null,
-      vehicleType: "moto_electrica",
-      status: "pending_pickup",
-      whatsappDispatchedAt: now,
-      createdAt: now,
-    },
-    {
-      id: "ord-demo-1003",
-      orderCode: "DOH-1003",
-      orderType: "store_order",
-      productId: "prd-demo-03",
-      productName: "Canasta Básica de Abarrotes (Arroz + Fideo + Aceite)",
-      quantity: 1,
-      specialNotes: "Paso a recoger en 15 minutos sin fila.",
-      sellerId: "mer-demo-casera-01",
-      sellerName: "Cocina de Doña Rosa",
-      sellerPhone: "+59170000002",
-      buyerId: "usr-demo-vecino-01",
-      buyerName: "Mateo Quispe (Demo)",
-      buyerPhone: "+59160000001",
-      fulfillmentType: "pickup",
-      originZoneId: "ciudad-satelite",
-      destinationZoneId: "ciudad-satelite",
-      pickupAddress: "Ciudad Satélite, Av. Alfredo Sanjinés #42",
-      deliveryAddress: "Ciudad Satélite, Av. Alfredo Sanjinés #42",
-      referenceCapBs: 0,
-      productSubtotalBs: 34,
-      deliveryFeeBs: 0,
-      paymentMethod: "casera_qr_direct",
-      pickupPin: "6248",
-      deliveryPin: "6248",
-      pickupPinVerifiedAt: null,
-      deliveryPinVerifiedAt: null,
-      riderId: null,
-      riderName: null,
-      riderPhone: null,
-      vehicleType: "pickup",
-      status: "pending_pickup",
-      whatsappDispatchedAt: now,
-      createdAt: now,
-    },
-  ];
+  const orders: Order[] = createInitialOrdersSeed(now);
 
   const academyProgress: AcademyProgressItem[] = [
     { id: "aca-demo-01", merchantId: "mer-demo-casera-01", capsuleId: "foto-luz-natural", completed: true, completedAt: now },
@@ -387,7 +249,9 @@ function createInitialMemoryState(): MemoryStoreState {
     },
   ];
 
-  return { users, products, orders, academyProgress, loyaltyStamps };
+  const partnerApplications: PartnerApplication[] = [];
+
+  return { users, products, orders, academyProgress, loyaltyStamps, partnerApplications };
 }
 
 const globalMemory = globalThis as unknown as {

@@ -186,8 +186,11 @@ export function CaseritaOrdersTab({
             {sortedOrders.map((ord) => {
               const isPickup = ord.fulfillmentType === "pickup";
               const statusCopy = getOrderStatusCopy(ord.status, ord.fulfillmentType);
+              const solidarityExtraBs = Number(ord.solidarityExtraBs ?? 0);
               const totalQrReceivedBs =
-                ord.productSubtotalBs + (isPickup ? 0 : ord.deliveryFeeBs);
+                ord.productSubtotalBs +
+                (isPickup ? 0 : ord.deliveryFeeBs) +
+                solidarityExtraBs;
               const pinVal = pickupPins[ord.id] || "";
               const isBusy = busyOrderId === ord.id;
 
@@ -197,20 +200,27 @@ export function CaseritaOrdersTab({
                   className="rounded-2xl eco-inset p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-medium ${
-                        isPickup
-                          ? "bg-terracota text-white"
-                          : "bg-altiplano text-crema"
-                      }`}
-                    >
-                      {isPickup ? (
-                        <Store className="w-3.5 h-3.5" strokeWidth={2} />
-                      ) : (
-                        <Bike className="w-3.5 h-3.5" strokeWidth={2} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-medium ${
+                          isPickup
+                            ? "bg-terracota text-white"
+                            : "bg-altiplano text-crema"
+                        }`}
+                      >
+                        {isPickup ? (
+                          <Store className="w-3.5 h-3.5" strokeWidth={2} />
+                        ) : (
+                          <Bike className="w-3.5 h-3.5" strokeWidth={2} />
+                        )}
+                        <span>{isPickup ? "Recoger en puesto" : "Envío sin emisiones"}</span>
+                      </span>
+                      {ord.isSolidarityMeal && (
+                        <span className="px-2.5 py-1 rounded-full eco-alert-success text-[12px] font-bold">
+                          Plato Solidario
+                        </span>
                       )}
-                      <span>{isPickup ? "Recoger en tienda" : "Envío sin emisiones"}</span>
-                    </span>
+                    </div>
 
                     <span className="font-brand text-[13px] font-bold eco-text-muted tabular-nums">
                       {formatOrderCode(ord.orderCode)} · {statusCopy.shortLabel}
@@ -253,9 +263,20 @@ export function CaseritaOrdersTab({
                       <span>
                         Total QR recibido:{" "}
                         <strong className="font-brand font-extrabold">
-                          {formatBs(ord.productSubtotalBs)}
-                        </strong>{" "}
-                        • El vecino pasa a recoger (PIN:{" "}
+                          {formatBs(totalQrReceivedBs)}
+                        </strong>
+                        {solidarityExtraBs > 0 && (
+                          <>
+                            {" "}
+                            (Pedido {formatBs(ord.productSubtotalBs)} + Extra solidario{" "}
+                            <strong>{formatBs(solidarityExtraBs)}</strong> para preparar más platos hoy)
+                          </>
+                        )}{" "}
+                        •{" "}
+                        {ord.isSolidarityMeal
+                          ? "Plato solidario pendiente en puesto"
+                          : "El vecino pasa a recoger"}{" "}
+                        (PIN:{" "}
                         <strong className="font-brand font-extrabold">
                           {ord.pickupPin || "----"}
                         </strong>

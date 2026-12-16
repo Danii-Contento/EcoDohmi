@@ -5,8 +5,8 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowRight,
-  Award,
   CheckCircle2,
+  HeartHandshake,
   KeyRound,
   LogOut,
   MessageCircle,
@@ -16,8 +16,8 @@ import {
 import { AppTopBar } from "@/app/components/AppTopBar";
 import { QuickNeighborAuthForm } from "@/app/components/QuickNeighborAuthForm";
 import { ThemeToggleSetting } from "@/app/components/ThemeToggleSetting";
+import { VisitOnboardingApplicationCard } from "@/app/components/VisitOnboardingApplicationCard";
 import {
-  ECODOHMI_COPY,
   formatBs,
   formatOrderCode,
   getOrderStatusCopy,
@@ -127,7 +127,7 @@ export default function PerfilUsuarioPage() {
             <div className="rounded-2xl eco-card p-5 sm:p-6">
               <QuickNeighborAuthForm
                 title="Mi Perfil de Vecino"
-                subtitle="Entra con tu WhatsApp y PIN de 4 números para ver tus pedidos activos, tu PIN de entrega y tus Puntos Dohmi."
+                subtitle="Entra con tu WhatsApp y PIN de 4 números para ver tus pedidos o postularte como Padrino de Caseras."
                 onAuthenticated={() => void loadData()}
               />
             </div>
@@ -159,25 +159,31 @@ export default function PerfilUsuarioPage() {
                 </button>
               </div>
 
-              {/* Puntos Dohmi */}
+              {/* Dinámica Social de Platos Solidarios (en lugar de puntos de bonificación) */}
               <div className="rounded-2xl eco-inset p-4 flex items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 text-[14px] font-brand font-bold eco-text-altiplano">
-                    <Award className="w-4 h-4 text-terracota" strokeWidth={2} />
-                    <span>Puntos Dohmi</span>
+                    <HeartHandshake className="w-4 h-4 text-terracota" strokeWidth={2} />
+                    <span>Platos Solidarios en El Alto</span>
                   </div>
                   <p className="text-[13px] eco-text-muted leading-snug">
-                    {ECODOHMI_COPY.loyaltyPointsRule}
+                    Cada plato solidario o extra va directo al QR de la Casera para apoyar a más vecinos.
                   </p>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="font-brand text-4xl font-extrabold eco-text-terracota tabular-nums block leading-none">
-                    {buyer.loyaltyPoints ?? 0}
-                  </span>
-                  <span className="text-[13px] eco-text-muted">entregas</span>
-                </div>
+                <Link
+                  href="/marketplace"
+                  className="px-3.5 min-h-[42px] rounded-xl eco-btn-cta font-brand text-[13px] font-bold inline-flex items-center gap-1 shrink-0"
+                >
+                  <span>Apoyar</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2} />
+                </Link>
               </div>
             </section>
+
+            {/* Pre-registro y horario de visita como Padrino de Caseras (exclusivo usuarios registrados) */}
+            <div id="padrino">
+              <VisitOnboardingApplicationCard role="padrino" user={buyer} />
+            </div>
 
             {/* Mis Pedidos */}
             <section className="rounded-2xl eco-card p-5 space-y-4">

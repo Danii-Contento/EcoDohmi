@@ -12,9 +12,12 @@ import {
   X,
 } from "lucide-react";
 import { FulfillmentModeSelector } from "@/app/components/FulfillmentModeSelector";
+import { OrderQrSummaryBox } from "@/app/components/OrderQrSummaryBox";
 import { BolivianPhoneField } from "@/app/components/QuickNeighborAuthForm";
+import { SolidarityExtraSelector } from "@/app/components/solidarity/SolidarityExtraSelector";
+import { markFirstOrderCompleted } from "@/app/lib/cartStorage";
+import { ENABLE_DELIVERY_MODE } from "@/app/lib/featureFlags";
 import {
-  ECODOHMI_COPY,
   formatBs,
   formatOrderCode,
   sanitizeUserError,
@@ -46,13 +49,16 @@ export function QuickOrderModal({
   onOrderCreated,
 }: QuickOrderModalProps) {
   const [quantity, setQuantity] = useState(1);
-  const [fulfillmentType, setFulfillmentType] =
-    useState<FulfillmentType>("delivery");
+  const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>(
+    ENABLE_DELIVERY_MODE ? "delivery" : "pickup"
+  );
   const [destinationZoneId, setDestinationZoneId] = useState(
     DEFAULT_EL_ALTO_ZONE_ID
   );
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [specialNotes, setSpecialNotes] = useState("");
+  const [wantDonateExtra, setWantDonateExtra] = useState(false);
+  const [solidarityExtraBs, setSolidarityExtraBs] = useState<number>(2);
   const [buyerName, setBuyerName] = useState("");
   const [phoneDigits, setPhoneDigits] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,12 +67,14 @@ export function QuickOrderModal({
   useEffect(() => {
     if (!product) return;
     setQuantity(1);
-    setFulfillmentType("delivery");
+    setFulfillmentType(ENABLE_DELIVERY_MODE ? "delivery" : "pickup");
     setDestinationZoneId(
       buyer?.zoneId || product.sellerZoneId || DEFAULT_EL_ALTO_ZONE_ID
     );
     setDeliveryAddress(buyer?.deliveryAddress || buyer?.address || "");
     setSpecialNotes("");
+    setWantDonateExtra(false);
+    setSolidarityExtraBs(2);
     setBuyerName(buyer?.name || "");
     setPhoneDigits(sanitizeLocalPhoneInput(buyer?.phone || ""));
     setError(null);
@@ -75,15 +83,18 @@ export function QuickOrderModal({
   if (!product) return null;
 
   const originZoneId = product.sellerZoneId || DEFAULT_EL_ALTO_ZONE_ID;
+  const effectiveFulfillment: FulfillmentType = ENABLE_DELIVERY_MODE
+    ? fulfillmentType
+    : "pickup";
   const quote = calculateElAltoDeliveryFee(
     originZoneId,
     destinationZoneId,
-    fulfillmentType
+    effectiveFulfillment
   );
   const deliveryFeeBs = quote.feeBs;
   const productSubtotalBs = Math.round(product.priceBs * quantity);
-  const totalUniqueQrBs = productSubtotalBs + deliveryFeeBs;
-  const isPickup = fulfillmentType === "pickup";
+  const appliedExtraBs = wantDonateExtra ? solidarityExtraBs : 0;
+  const isPickup = effectiveFulfillment === "pickup";
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,12 +123,13 @@ export function QuickOrderModal({
           action: "create_store_order",
           productId: product.id,
           quantity,
-          fulfillmentType,
+          fulfillmentType: effectiveFulfillment,
           destinationZoneId: isPickup ? originZoneId : destinationZoneId,
           deliveryAddress: isPickup
             ? product.sellerAddress || getZoneName(originZoneId)
             : deliveryAddress.trim(),
           paymentMethod: "casera_qr_direct",
+          solidarityExtraBs: appliedExtraBs,
           specialNotes: specialNotes.trim(),
           buyerName: buyerName.trim(),
           buyerPhone: normalizedPhone,
@@ -130,6 +142,7 @@ export function QuickOrderModal({
       }
 
       const created = data.order as Order;
+      markFirstOrderCompleted();
       const securityPin =
         created.fulfillmentType === "pickup"
           ? created.pickupPin
@@ -142,6 +155,7 @@ export function QuickOrderModal({
         quantity: created.quantity,
         productSubtotalBs: created.productSubtotalBs,
         deliveryFeeBs: created.deliveryFeeBs,
+        solidarityExtraBs: created.solidarityExtraBs,
         fulfillmentType: created.fulfillmentType,
         paymentMethod: created.paymentMethod,
         sellerName: created.sellerName,
@@ -337,41 +351,20 @@ export function QuickOrderModal({
             />
           </div>
 
-          {/* Desglose Pago Único QR */}
-          <div className="rounded-2xl eco-inset p-4 text-[14px] space-y-1.5">
-            <div className="flex justify-between gap-2">
-              <span className="eco-text-muted">
-                {isPickup ? "Productos:" : "Productos (100% Casera):"}
-              </span>
-              <strong className="font-brand font-bold tabular-nums">
-                {formatBs(productSubtotalBs)}
-              </strong>
-            </div>
+          <SolidarityExtraSelector
+            sellerName={product.sellerName}
+            enabled={wantDonateExtra}
+            amountBs={solidarityExtraBs}
+            onToggle={setWantDonateExtra}
+            onSelectAmount={setSolidarityExtraBs}
+          />
 
-            <div className="flex justify-between gap-2">
-              <span className="eco-text-muted">
-                {isPickup ? "Recoger en tienda:" : "Envío sin emisiones:"}
-              </span>
-              <strong className="font-brand font-bold tabular-nums">
-                {formatBs(deliveryFeeBs)}
-              </strong>
-            </div>
-
-            <div className="flex justify-between gap-2 text-[15px] pt-2 border-t border-arena">
-              <span className="font-medium eco-text">
-                Total único al QR de la Casera:
-              </span>
-              <span className="font-brand font-extrabold eco-text-terracota tabular-nums shrink-0">
-                {formatBs(totalUniqueQrBs)}
-              </span>
-            </div>
-
-            <p className="text-[13px] eco-text-muted pt-1 leading-snug">
-              {isPickup
-                ? "Pagas el precio exacto del puesto al QR de tu casera y pasas a recoger sin hacer fila."
-                : ECODOHMI_COPY.singleQrDeliveryNote}
-            </p>
-          </div>
+          <OrderQrSummaryBox
+            isPickup={isPickup}
+            productSubtotalBs={productSubtotalBs}
+            deliveryFeeBs={deliveryFeeBs}
+            solidarityExtraBs={appliedExtraBs}
+          />
         </div>
 
         <div className="p-4 border-t border-arena bg-white dark:bg-[#1A2C21]">

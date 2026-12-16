@@ -7,6 +7,7 @@ import {
   Bike,
   Check,
   Copy,
+  HeartHandshake,
   KeyRound,
   MapPin,
   MessageCircle,
@@ -14,6 +15,7 @@ import {
   Store,
   X,
 } from "lucide-react";
+import { PostOrderRegisterCard } from "@/app/components/PostOrderRegisterCard";
 import {
   ECODOHMI_COPY,
   formatBs,
@@ -21,23 +23,30 @@ import {
 } from "@/app/lib/friendlyCopy";
 import { buildWhatsAppCheckoutUrl } from "@/app/lib/phone";
 import { getZoneName } from "@/app/lib/zonesElAlto";
-import { Order } from "@/app/types/ecodohmi";
+import { Order, User } from "@/app/types/ecodohmi";
 
 interface OrderConfirmationCardProps {
   order: Order;
+  buyer?: User | null;
+  onBuyerRegistered?: (buyer: User) => void;
   onDismiss?: () => void;
 }
 
 export function OrderConfirmationCard({
   order,
+  buyer,
+  onBuyerRegistered,
   onDismiss,
 }: OrderConfirmationCardProps) {
   const [copiedCode, setCopiedCode] = useState(false);
+  const [registeredHere, setRegisteredHere] = useState(false);
 
   const orderCode = formatOrderCode(order.orderCode || order.id);
   const isMandado = order.orderType === "mandado_libre";
   const isPickup = order.fulfillmentType === "pickup";
-  const totalQrBs = order.productSubtotalBs + (isPickup ? 0 : order.deliveryFeeBs);
+  const solidarityExtraBs = Number(order.solidarityExtraBs ?? 0);
+  const totalQrBs =
+    order.productSubtotalBs + (isPickup ? 0 : order.deliveryFeeBs) + solidarityExtraBs;
   const visiblePin = isPickup ? order.pickupPin : order.deliveryPin;
 
   const whatsappUrl = buildWhatsAppCheckoutUrl({
@@ -47,6 +56,8 @@ export function OrderConfirmationCard({
     quantity: order.quantity,
     productSubtotalBs: order.productSubtotalBs,
     deliveryFeeBs: order.deliveryFeeBs,
+    solidarityExtraBs,
+    isSolidarityMeal: order.isSolidarityMeal,
     referenceCapBs: order.referenceCapBs,
     fulfillmentType: order.fulfillmentType,
     paymentMethod: order.paymentMethod,
@@ -112,8 +123,10 @@ export function OrderConfirmationCard({
           <span>
             {isMandado
               ? "Mandado Libre"
+              : order.isSolidarityMeal
+              ? "Plato Solidario"
               : isPickup
-              ? "Recoger en tienda"
+              ? "Recoger en puesto"
               : "Envío sin emisiones"}
           </span>
         </span>
@@ -121,10 +134,14 @@ export function OrderConfirmationCard({
 
       <div className="space-y-1.5">
         <h2 className="font-brand text-xl font-extrabold eco-text">
-          Pedido registrado en EcoDohmi
+          {order.isSolidarityMeal
+            ? "¡Gracias! Plato solidario registrado"
+            : "Pedido registrado en EcoDohmi"}
         </h2>
         <p className="text-[15px] eco-text font-medium">
-          {order.quantity > 1 ? `${order.quantity}x ` : ""}
+          {order.quantity > 1 && !order.productName.includes("x ")
+            ? `${order.quantity}x `
+            : ""}
           <strong>{order.productName}</strong>
         </p>
 
@@ -136,8 +153,19 @@ export function OrderConfirmationCard({
             </strong>{" "}
             <span className="text-[13px] eco-text-muted">
               {isPickup
-                ? "(Recoger en tienda Bs 0)"
-                : `(Productos ${formatBs(order.productSubtotalBs)} + Envío ${formatBs(order.deliveryFeeBs)})`}
+                ? solidarityExtraBs > 0
+                  ? `(Productos ${formatBs(order.productSubtotalBs)} + Extra solidario ${formatBs(solidarityExtraBs)} · Recojo Bs 0)`
+                  : "(Recoger en puesto Bs 0)"
+                : `(Productos ${formatBs(order.productSubtotalBs)} + Envío ${formatBs(order.deliveryFeeBs)}${solidarityExtraBs > 0 ? ` + Extra ${formatBs(solidarityExtraBs)}` : ""})`}
+            </span>
+          </p>
+        )}
+
+        {solidarityExtraBs > 0 && (
+          <p className="text-[13px] font-medium eco-text-altiplano inline-flex items-center gap-1.5">
+            <HeartHandshake className="w-4 h-4 text-terracota shrink-0" strokeWidth={2} />
+            <span>
+              Incluye +{formatBs(solidarityExtraBs)} solidarios directos para que la Casera prepare más platos hoy.
             </span>
           </p>
         )}
@@ -186,7 +214,9 @@ export function OrderConfirmationCard({
             {visiblePin}
           </span>
           <span className="block text-[13px] text-crema/80">
-            Al confirmar este PIN sumas +1 Punto Dohmi.
+            {isPickup
+              ? "Muestra este PIN en el puesto de tu Casera para recoger sin fila."
+              : "Indica este PIN al Eco-Rider al recibir tu pedido."}
           </span>
         </div>
       )}
@@ -209,13 +239,23 @@ export function OrderConfirmationCard({
         </a>
 
         <Link
-          href="/perfil-usuario"
+          href="/marketplace"
           className="min-h-[48px] px-4 py-3 rounded-xl eco-btn-ghost font-medium text-[14px] inline-flex items-center justify-center gap-1.5 transition"
         >
-          <span>Ver mis pedidos</span>
+          <span>Seguir viendo platos</span>
           <ArrowRight className="w-4 h-4" strokeWidth={2} />
         </Link>
       </div>
+
+      {(!buyer || registeredHere) && (
+        <PostOrderRegisterCard
+          order={order}
+          onRegistered={(u) => {
+            setRegisteredHere(true);
+            onBuyerRegistered?.(u);
+          }}
+        />
+      )}
     </section>
   );
 }

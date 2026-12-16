@@ -131,9 +131,52 @@ export interface Order {
   riderPhone?: string | null;
   vehicleType?: string;
   status: OrderStatus;
+  isSolidarityMeal?: boolean;
+  solidarityExtraBs?: number;
   whatsappDispatchedAt?: string | null;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface SolidarityStats {
+  totalMeals: number;
+  solidarityMealOrdersCount: number;
+  extraFundedMealsCount: number;
+  totalExtraSupportBs: number;
+  goalMeals: number;
+}
+
+export type PartnerApplicationRole = "rider" | "padrino";
+
+export type PartnerApplicationStatus = "pending_visit" | "approved" | "rejected";
+
+export interface PartnerApplication {
+  id: string;
+  userId?: string | null;
+  applicationRole: PartnerApplicationRole;
+  fullName: string;
+  phone: string;
+  ciNumber: string;
+  zoneId: string;
+  vehicleType?: RiderVehicleType | null;
+  visitDate: string;
+  visitSlot: string;
+  bonusSchemeSummary: string;
+  status: PartnerApplicationStatus;
+  createdAt: string;
+}
+
+export interface CartItem {
+  productId: string;
+  sellerId: string;
+  sellerName: string;
+  sellerZoneId?: string | null;
+  sellerAddress?: string;
+  sellerPersonalQrUrl?: string;
+  name: string;
+  priceBs: number;
+  imageUrl: string;
+  quantity: number;
 }
 
 export interface WeeklySalesSummary {

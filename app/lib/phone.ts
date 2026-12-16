@@ -72,6 +72,8 @@ export interface WhatsAppCheckoutParams {
   quantity?: number;
   productSubtotalBs: number;
   deliveryFeeBs: number;
+  solidarityExtraBs?: number;
+  isSolidarityMeal?: boolean;
   referenceCapBs?: number;
   fulfillmentType: FulfillmentType;
   paymentMethod?: "cash_direct" | "casera_qr_direct";
@@ -95,11 +97,15 @@ export function buildWhatsAppCheckoutUrl(
 ): string {
   const qty = Math.max(1, Math.round(Number(params.quantity ?? 1)));
   const productBs = Math.max(0, Math.round(Number(params.productSubtotalBs ?? 0)));
+  const solidarityExtraBs = Math.max(
+    0,
+    Math.round(Number(params.solidarityExtraBs ?? 0))
+  );
   const feeBs =
     params.fulfillmentType === "pickup"
       ? 0
       : Math.max(0, Math.round(Number(params.deliveryFeeBs ?? 0)));
-  const totalQrBs = productBs + feeBs;
+  const totalQrBs = productBs + feeBs + solidarityExtraBs;
   const originName = getZoneName(params.originZoneId);
   const destName = getZoneName(params.destinationZoneId);
 
@@ -118,12 +124,17 @@ export function buildWhatsAppCheckoutUrl(
         ]
       : params.fulfillmentType === "pickup"
       ? [
-          "Hola EcoDohmi, acabo de confirmar mi pedido:",
+          params.isSolidarityMeal
+            ? "Hola EcoDohmi, acabo de invitar un *Plato Solidario*:"
+            : "Hola EcoDohmi, acabo de confirmar mi pedido:",
           `Código: ${params.orderCode}`,
-          "Modalidad: RECOGER EN TIENDA",
+          "Modalidad: RECOGER EN PUESTO",
           `Casera: ${params.sellerName || "Puesto barrial"} (${originName})`,
-          `Productos: ${qty > 1 ? `${qty}x ` : ""}${params.productName} (Bs ${productBs})`,
-          "Recoger en tienda: Bs 0",
+          `Productos: ${qty > 1 && !params.productName.includes("x ") ? `${qty}x ` : ""}${params.productName} (Bs ${productBs})`,
+          "Recoger en puesto: Bs 0",
+          ...(solidarityExtraBs > 0
+            ? [`Extra solidario para más platos hoy: Bs ${solidarityExtraBs}`]
+            : []),
           `Total único a pagar al QR de la Casera: Bs ${totalQrBs}`,
         ]
       : [
@@ -133,6 +144,9 @@ export function buildWhatsAppCheckoutUrl(
           `Casera: ${params.sellerName || "Puesto barrial"}`,
           `Productos: ${qty > 1 ? `${qty}x ` : ""}${params.productName} (Bs ${productBs})`,
           `Envío sin emisiones (${originName} -> ${destName}): Bs ${feeBs}`,
+          ...(solidarityExtraBs > 0
+            ? [`Extra solidario para más platos hoy: Bs ${solidarityExtraBs}`]
+            : []),
           `Total único a pagar al QR de la Casera: Bs ${totalQrBs}`,
           `Nota Casera: Al recoger el pedido, entregar Bs ${feeBs} al Eco-Rider.`,
         ];

@@ -9,7 +9,10 @@ export const ECODOHMI_COPY = {
     "Haces un solo pago QR directamente a tu Casera. EcoDohmi no retiene ni custodia dinero.",
   singleQrDeliveryNote:
     "Haces un solo pago QR a tu casera. Ella entrega el monto del envío al Eco-Rider cuando recoge tu pedido.",
-  pickupFree: "Recoger en tienda (Gratis — Bs 0)",
+  pickupFree: "Recoger en puesto (Gratis — Bs 0)",
+  pickupSoonDeliveryNote: "Envío a domicilio: próximamente",
+  solidarityNote:
+    "El 100% del Plato Solidario y del extra solidario va directo al QR de la Casera.",
   emissionFreeMobility: "movilidad sin emisiones (motos eléctricas y bicicletas)",
   deliveryLabel: "Envío sin emisiones (Moto eléctrica / Bici)",
   deliveryRange: "Envío sin emisiones en El Alto (Bs 9–12)",

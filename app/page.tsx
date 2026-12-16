@@ -1,149 +1,185 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Bike,
-  ShieldCheck,
-  ShoppingBag,
-  Store,
-  User,
-} from "lucide-react";
+import { LogIn, ShieldCheck, ShoppingBag } from "lucide-react";
+import { AccessPortalModal } from "@/app/components/AccessPortalModal";
 import { EcoDohmiLogo } from "@/app/components/EcoDohmiLogo";
-import { OmegaArcsBackdrop } from "@/app/components/OmegaArcsBackdrop";
+import { OrderConfirmationCard } from "@/app/components/OrderConfirmationCard";
+import { QuickOrderModal } from "@/app/components/QuickOrderModal";
+import { SolidarityImpactBar } from "@/app/components/solidarity/SolidarityImpactBar";
+import { SolidarityMealModal } from "@/app/components/solidarity/SolidarityMealModal";
+import { QuickIntentOnboarding } from "@/app/components/welcome/QuickIntentOnboarding";
+import { SwipeDishDeck } from "@/app/components/welcome/SwipeDishDeck";
+import { Order, Product, SolidarityStats, User } from "@/app/types/ecodohmi";
 
 export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stats, setStats] = useState<SolidarityStats | null>(null);
+  const [buyer, setBuyer] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [portalOpen, setPortalOpen] = useState(false);
+  const [intentOpen, setIntentOpen] = useState(false);
+  const [solidarityOpen, setSolidarityOpen] = useState(false);
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const [prodRes, solRes, userRes] = await Promise.all([
+        fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/solidarity", { cache: "no-store" }),
+        fetch("/api/users", { cache: "no-store" }),
+      ]);
+
+      if (prodRes.ok) {
+        const prodData = await prodRes.json();
+        setProducts(Array.isArray(prodData.products) ? prodData.products : []);
+      }
+      if (solRes.ok) {
+        const solData = await solRes.json();
+        setStats(solData.stats ?? null);
+      }
+      if (userRes.ok) {
+        const userData = await userRes.json();
+        setBuyer(userData.buyer ?? null);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const refreshSolidarity = useCallback(async () => {
+    try {
+      const res = await fetch("/api/solidarity", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setStats(data.stats ?? null);
+      }
+    } catch {
+      // ignore transient network errors
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const swipeDishes = useMemo(() => {
+    const readyFoods = products.filter(
+      (p) => p.category === "Comida" || p.category === "Panadería"
+    );
+    return readyFoods.length > 0 ? readyFoods : products;
+  }, [products]);
+
+  const handleOrderCreated = (order: Order) => {
+    setConfirmedOrder(order);
+    void refreshSolidarity();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
-    <main className="flex-1 w-full max-w-xl mx-auto px-4 py-6 sm:py-10 space-y-6">
-      <header className="relative overflow-hidden eco-card rounded-2xl p-5 sm:p-6 space-y-5">
-        <OmegaArcsBackdrop className="absolute -right-8 -bottom-6 w-52 h-36" />
+    <div className="min-h-screen flex flex-col">
+      <header className="sticky top-0 z-30 w-full bg-altiplano text-crema border-b border-altiplano-dark shadow-card-soft">
+        <div className="max-w-xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <EcoDohmiLogo variant="horizontal" inverted size="sm" />
 
-        <div className="relative flex flex-col items-start gap-3">
-          <EcoDohmiLogo variant="horizontal" size="lg" />
-          <span className="inline-flex items-center px-3 py-1 rounded-full eco-alert-success text-[13px] font-medium">
-            El Alto, Bolivia · 0% comisión sobre ventas
-          </span>
-        </div>
-
-        <div className="relative space-y-2">
-          <h1 className="font-brand text-2xl sm:text-3xl font-extrabold eco-text leading-tight">
-            Las caseras de tu barrio, con tienda digital propia.
-          </h1>
-          <p className="text-[15px] eco-text-muted leading-relaxed">
-            Comida casera, pan fresco y abarrotes a{" "}
-            <strong className="eco-text font-medium">precios reales de puesto</strong>,
-            un solo pago QR directo a la Casera, recoger en tienda (Bs 0) o envío en{" "}
-            <strong className="eco-text font-medium">
-              movilidad sin emisiones (motos eléctricas y bicicletas)
-            </strong>.
-          </p>
-        </div>
-
-        <div className="relative grid grid-cols-3 gap-2.5 pt-1 text-center">
-          <div className="rounded-2xl eco-inset p-3">
-            <span className="block font-brand text-xl font-extrabold eco-text-altiplano">
-              0%
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-crema/15 text-crema text-[13px] font-medium">
+              Recoger en puesto · Bs 0
             </span>
-            <span className="text-[13px] eco-text-muted">Comisión</span>
-          </div>
-          <div className="rounded-2xl eco-inset p-3">
-            <span className="block font-brand text-xl font-extrabold eco-text-terracota">
-              Bs 0 / 9–12
-            </span>
-            <span className="text-[13px] eco-text-muted">Tienda / Envío</span>
-          </div>
-          <div className="rounded-2xl eco-inset p-3">
-            <span className="block font-brand text-xl font-extrabold eco-text">
-              2 PIN
-            </span>
-            <span className="text-[13px] eco-text-muted">Entrega</span>
+            <button
+              type="button"
+              onClick={() => setPortalOpen(true)}
+              className="px-3.5 min-h-[42px] rounded-xl bg-terracota hover:bg-terracota-dark text-white text-[13px] font-brand font-bold inline-flex items-center gap-1.5 transition"
+            >
+              <LogIn className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>Ingresar</span>
+            </button>
           </div>
         </div>
       </header>
 
-      <section aria-label="Accesos principales" className="space-y-3">
-        <Link
-          href="/marketplace"
-          className="eco-card-altiplano rounded-2xl p-4 flex items-center justify-between gap-3 active:scale-[0.99] transition"
-        >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-terracota text-white flex items-center justify-center shrink-0">
-              <ShoppingBag className="w-6 h-6" strokeWidth={2} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-brand text-lg font-bold eco-text">
-                Pedir del barrio o Mandado Libre
-              </h2>
-              <p className="text-[14px] eco-text-muted">
-                Explora puestos de El Alto y pide por WhatsApp.
-              </p>
-            </div>
+      <main className="flex-1 w-full max-w-xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4">
+        <SolidarityImpactBar
+          stats={stats}
+          onOpenSolidarityModal={() => setSolidarityOpen(true)}
+        />
+
+        {confirmedOrder && (
+          <OrderConfirmationCard
+            order={confirmedOrder}
+            buyer={buyer}
+            onBuyerRegistered={(u) => setBuyer(u)}
+            onDismiss={() => setConfirmedOrder(null)}
+          />
+        )}
+
+        <section aria-label="Elige qué comer hoy" className="space-y-3">
+          <div className="px-1">
+            <h1 className="font-brand text-2xl font-extrabold eco-text leading-tight">
+              ¿Qué comemos hoy en El Alto?
+            </h1>
+            <p className="text-[14px] eco-text-muted">
+              Desliza para elegir rápido, paga directo al QR de tu Casera y pasa a recoger sin fila.
+            </p>
           </div>
-          <ArrowRight className="w-5 h-5 text-terracota shrink-0" strokeWidth={2} />
-        </Link>
 
-        <Link
-          href="/panel-caserita"
-          className="eco-card rounded-2xl p-4 flex items-center justify-between gap-3 active:scale-[0.99] transition"
-        >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-altiplano text-crema flex items-center justify-center shrink-0">
-              <Store className="w-6 h-6" strokeWidth={2} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-brand text-lg font-bold eco-text">Soy Casera</h2>
-              <p className="text-[14px] eco-text-muted">
-                Tu vitrina compartible, cuentas claras y academia 3G.
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="w-5 h-5 eco-text-altiplano shrink-0" strokeWidth={2} />
-        </Link>
+          <SwipeDishDeck
+            products={swipeDishes}
+            isLoading={isLoading}
+            onSelectDish={(dish) => setActiveProduct(dish)}
+            onAlreadyKnowWhatIWant={() => setIntentOpen(true)}
+          />
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="pt-1 flex justify-center">
           <Link
-            href="/panel-rider"
-            className="eco-card rounded-2xl p-4 flex items-center gap-3 active:scale-[0.99] transition"
+            href="/marketplace"
+            className="w-full min-h-[48px] px-4 rounded-xl eco-card text-[14px] font-brand font-bold eco-text-altiplano inline-flex items-center justify-center gap-2 hover:border-altiplano transition"
           >
-            <div className="w-11 h-11 rounded-xl eco-inset flex items-center justify-center shrink-0 eco-text-altiplano">
-              <Bike className="w-5 h-5" strokeWidth={2} />
-            </div>
-            <div>
-              <h2 className="font-brand text-base font-bold eco-text">
-                Soy Repartidor
-              </h2>
-              <p className="text-[13px] eco-text-muted">
-                Envíos con Doble PIN.
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            href="/perfil-usuario"
-            className="eco-card rounded-2xl p-4 flex items-center gap-3 active:scale-[0.99] transition"
-          >
-            <div className="w-11 h-11 rounded-xl eco-inset flex items-center justify-center shrink-0 eco-text-terracota">
-              <User className="w-5 h-5" strokeWidth={2} />
-            </div>
-            <div>
-              <h2 className="font-brand text-base font-bold eco-text">Mi Perfil</h2>
-              <p className="text-[13px] eco-text-muted">
-                Pedidos y Puntos Dohmi.
-              </p>
-            </div>
+            <ShoppingBag className="w-4 h-4 text-terracota" strokeWidth={2} />
+            <span>Explorar todo el Mercado del Barrio</span>
           </Link>
         </div>
-      </section>
 
-      <footer className="rounded-2xl eco-card p-4 flex items-start gap-3 text-[13px] eco-text-muted">
-        <ShieldCheck
-          className="w-5 h-5 eco-text-altiplano shrink-0 mt-0.5"
-          strokeWidth={2}
-        />
-        <p className="leading-relaxed">
-          <strong className="eco-text font-medium">Trato directo y claro:</strong>{" "}
-          pagas el producto directo a tu Casera (efectivo o su QR personal).
-          EcoDohmi no retiene el dinero de las ventas.
-        </p>
-      </footer>
-    </main>
+        <footer className="rounded-2xl eco-card p-4 flex items-start gap-3 text-[13px] eco-text-muted">
+          <ShieldCheck
+            className="w-5 h-5 eco-text-altiplano shrink-0 mt-0.5"
+            strokeWidth={2}
+          />
+          <p className="leading-relaxed">
+            <strong className="eco-text font-medium">Trato directo y sin custodia:</strong>{" "}
+            pagas el precio real del puesto directo al QR de tu Casera (0% comisión).
+          </p>
+        </footer>
+      </main>
+
+      <AccessPortalModal open={portalOpen} onClose={() => setPortalOpen(false)} />
+
+      <QuickIntentOnboarding
+        open={intentOpen}
+        products={products}
+        onClose={() => setIntentOpen(false)}
+        onPickProduct={(dish) => setActiveProduct(dish)}
+      />
+
+      <QuickOrderModal
+        product={activeProduct}
+        buyer={buyer}
+        onClose={() => setActiveProduct(null)}
+        onOrderCreated={handleOrderCreated}
+      />
+
+      <SolidarityMealModal
+        open={solidarityOpen}
+        products={products}
+        buyer={buyer}
+        onClose={() => setSolidarityOpen(false)}
+        onOrderCreated={handleOrderCreated}
+      />
+    </div>
   );
 }

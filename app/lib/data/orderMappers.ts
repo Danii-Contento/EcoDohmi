@@ -42,6 +42,8 @@ export interface DbOrderRow {
   rider_phone?: string | null;
   vehicle_type?: string | null;
   status: OrderStatus;
+  is_solidarity_meal?: boolean | null;
+  solidarity_extra_bs?: number | null;
   whatsapp_dispatched_at?: string | null;
   created_at: string;
   updated_at?: string | null;
@@ -93,6 +95,8 @@ export function mapOrderRow(row: DbOrderRow): Order {
     riderPhone: row.rider_phone ?? null,
     vehicleType: row.vehicle_type ?? "moto_electrica",
     status: row.status,
+    isSolidarityMeal: Boolean(row.is_solidarity_meal),
+    solidarityExtraBs: Number(row.solidarity_extra_bs ?? 0),
     whatsappDispatchedAt: row.whatsapp_dispatched_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? undefined,

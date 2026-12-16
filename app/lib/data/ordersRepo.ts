@@ -1,3 +1,4 @@
+import { ENABLE_DELIVERY_MODE } from "@/app/lib/featureFlags";
 import { EcoDohmiSession } from "@/app/lib/session";
 import {
   calculateElAltoDeliveryFee,
@@ -22,6 +23,10 @@ import { listProducts } from "./productsRepo";
 import { supabaseRest } from "./supabaseRest";
 
 export {
+  createCartStoreOrder,
+  linkOrderToBuyer,
+} from "./cartOrdersRepo";
+export {
   acceptOrderByRider,
   confirmPickupByMerchant,
   validateDeliveryPinByRider,
@@ -36,6 +41,8 @@ export async function createStoreOrder(input: {
   deliveryAddress: string;
   paymentMethod: DirectPaymentMethod;
   specialNotes?: string;
+  isSolidarityMeal?: boolean;
+  solidarityExtraBs?: number;
   buyerId?: string | null;
   buyerName: string;
   buyerPhone: string;
@@ -47,36 +54,59 @@ export async function createStoreOrder(input: {
     return { ok: false, error: "Este puesto está cerrado en este momento." };
   }
 
+  const effectiveFulfillment: FulfillmentType = ENABLE_DELIVERY_MODE
+    ? input.fulfillmentType
+    : "pickup";
+  if (
+    ENABLE_DELIVERY_MODE &&
+    effectiveFulfillment === "delivery" &&
+    input.paymentMethod === "cash_direct" &&
+    !input.buyerId
+  ) {
+    return {
+      ok: false,
+      error: "Para envío por cobrar en domicilio necesitas ingresar con tu cuenta.",
+    };
+  }
+
   const qty = Math.max(1, Math.min(30, Math.round(Number(input.quantity || 1))));
+  const solidarityExtraBs = Math.max(
+    0,
+    Math.min(200, Math.round(Number(input.solidarityExtraBs || 0)))
+  );
+  const isSolidarityMeal = Boolean(input.isSolidarityMeal);
   const originZoneId = product.sellerZoneId || DEFAULT_EL_ALTO_ZONE_ID;
   const destZoneId =
-    input.fulfillmentType === "pickup"
+    effectiveFulfillment === "pickup"
       ? originZoneId
       : input.destinationZoneId || originZoneId;
   const deliveryFeeBs = calculateElAltoDeliveryFee(
     originZoneId,
     destZoneId,
-    input.fulfillmentType
+    effectiveFulfillment
   ).feeBs;
   const productSubtotalBs = Math.round(product.priceBs * qty);
   const pickupPin = generateFourDigitPin();
   const deliveryPin =
-    input.fulfillmentType === "pickup" ? pickupPin : generateFourDigitPin();
+    effectiveFulfillment === "pickup" ? pickupPin : generateFourDigitPin();
   const now = new Date().toISOString();
   const id = `ord-${Date.now()}`;
   const orderCode = generateOrderCode();
   const pickupAddr = product.sellerAddress || "";
   const deliveryAddr =
-    input.fulfillmentType === "pickup"
+    effectiveFulfillment === "pickup"
       ? pickupAddr
       : input.deliveryAddress.trim();
+  const displayProductName = isSolidarityMeal
+    ? `Plato Solidario: ${product.name}`
+    : product.name;
 
   const dbPayload = {
     id,
     order_code: orderCode,
     order_type: "store_order" as const,
     product_id: product.id,
-    product_name: product.name,
+    product_name: displayProductName,
     quantity: qty,
     special_notes: (input.specialNotes || "").trim(),
     seller_id: product.sellerId,
@@ -85,7 +115,7 @@ export async function createStoreOrder(input: {
     buyer_id: input.buyerId ?? null,
     buyer_name: input.buyerName.trim(),
     buyer_phone: input.buyerPhone,
-    fulfillment_type: input.fulfillmentType,
+    fulfillment_type: effectiveFulfillment,
     origin_zone_id: originZoneId,
     destination_zone_id: destZoneId,
     pickup_address: pickupAddr,
@@ -96,8 +126,10 @@ export async function createStoreOrder(input: {
     payment_method: input.paymentMethod,
     pickup_pin: pickupPin,
     delivery_pin: deliveryPin,
-    vehicle_type: input.fulfillmentType === "pickup" ? "pickup" : "moto_electrica",
+    vehicle_type: effectiveFulfillment === "pickup" ? "pickup" : "moto_electrica",
     status: "pending_pickup" as const,
+    is_solidarity_meal: isSolidarityMeal,
+    solidarity_extra_bs: solidarityExtraBs,
     whatsapp_dispatched_at: now,
   };
 
@@ -115,7 +147,7 @@ export async function createStoreOrder(input: {
     orderCode,
     orderType: "store_order",
     productId: product.id,
-    productName: product.name,
+    productName: displayProductName,
     quantity: qty,
     specialNotes: dbPayload.special_notes,
     sellerId: product.sellerId,
@@ -124,7 +156,7 @@ export async function createStoreOrder(input: {
     buyerId: input.buyerId ?? null,
     buyerName: dbPayload.buyer_name,
     buyerPhone: input.buyerPhone,
-    fulfillmentType: input.fulfillmentType,
+    fulfillmentType: effectiveFulfillment,
     originZoneId,
     destinationZoneId: destZoneId,
     pickupAddress: pickupAddr,
@@ -137,6 +169,8 @@ export async function createStoreOrder(input: {
     deliveryPin,
     vehicleType: dbPayload.vehicle_type,
     status: "pending_pickup",
+    isSolidarityMeal,
+    solidarityExtraBs,
     whatsappDispatchedAt: now,
     createdAt: now,
   };

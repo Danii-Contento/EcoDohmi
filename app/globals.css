@@ -207,4 +207,54 @@
   .eco-text-terracota {
     color: var(--eco-terracota);
   }
+
+  .eco-skeleton-block {
+    position: relative;
+    overflow: hidden;
+    background-color: #E2E4E2;
+  }
+
+  html.dark .eco-skeleton-block,
+  html[data-theme="dark"] .eco-skeleton-block {
+    background-color: #25382C;
+  }
+
+  .eco-skeleton-block::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.58) 50%,
+      transparent 100%
+    );
+    animation: eco-shimmer 1.4s linear infinite;
+  }
+
+  html.dark .eco-skeleton-block::after,
+  html[data-theme="dark"] .eco-skeleton-block::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(250, 247, 242, 0.14) 50%,
+      transparent 100%
+    );
+  }
+}
+
+@keyframes eco-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eco-skeleton-block::after {
+    animation: none;
+  }
 }

@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   acceptOrderByRider,
   confirmPickupByMerchant,
+  createCartStoreOrder,
   createMandadoLibreOrder,
   createStoreOrder,
+  linkOrderToBuyer,
   listOrdersForSession,
   validateDeliveryPinByRider,
   validatePickupPinByRider,
@@ -80,6 +82,8 @@ export async function POST(request: NextRequest) {
         deliveryAddress: String(body.deliveryAddress || ""),
         paymentMethod,
         specialNotes: String(body.specialNotes || ""),
+        isSolidarityMeal: Boolean(body.isSolidarityMeal),
+        solidarityExtraBs: Number(body.solidarityExtraBs || 0),
         buyerId: session.buyerId ?? null,
         buyerName,
         buyerPhone: normalizedPhone,
@@ -93,6 +97,61 @@ export async function POST(request: NextRequest) {
       return applyNoStoreHeaders(
         NextResponse.json({ order: result.order }, { status: 201 })
       );
+    }
+
+    if (action === "create_cart_order") {
+      const normalizedPhone = normalizeBolivianPhone(String(body.buyerPhone || ""));
+      if (!normalizedPhone) {
+        return applyNoStoreHeaders(
+          NextResponse.json(
+            { error: "Ingresa tu celular de WhatsApp de 8 dígitos." },
+            { status: 400 }
+          )
+        );
+      }
+      const buyerName = String(body.buyerName || "").trim();
+      if (!buyerName) {
+        return applyNoStoreHeaders(
+          NextResponse.json({ error: "Escribe tu nombre para el pedido." }, { status: 400 })
+        );
+      }
+      const rawItems = Array.isArray(body.items) ? body.items : [];
+      const items = rawItems.map((it: { productId?: unknown; quantity?: unknown }) => ({
+        productId: String(it?.productId || ""),
+        quantity: Number(it?.quantity || 1),
+      }));
+
+      const result = await createCartStoreOrder({
+        items,
+        solidarityExtraBs: Number(body.solidarityExtraBs || 0),
+        specialNotes: String(body.specialNotes || ""),
+        buyerId: session.buyerId ?? null,
+        buyerName,
+        buyerPhone: normalizedPhone,
+      });
+      if (!result.ok || !result.order) {
+        return applyNoStoreHeaders(
+          NextResponse.json({ error: sanitizeUserError(result.error) }, { status: 400 })
+        );
+      }
+      return applyNoStoreHeaders(
+        NextResponse.json({ order: result.order }, { status: 201 })
+      );
+    }
+
+    if (action === "link_guest_order") {
+      if (!session.buyerId) {
+        return applyNoStoreHeaders(
+          NextResponse.json({ error: "Inicia sesión primero." }, { status: 401 })
+        );
+      }
+      const users = await getSessionUsers(session);
+      const linked = await linkOrderToBuyer(
+        String(body.orderId || ""),
+        session.buyerId,
+        users.buyer?.phone || ""
+      );
+      return applyNoStoreHeaders(NextResponse.json({ linked }));
     }
 
     if (action === "create_mandado_libre") {
