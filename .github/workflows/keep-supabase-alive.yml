@@ -1,0 +1,35 @@
+name: Keep Supabase Free Alive
+
+on:
+  schedule:
+    # Ejecuta un ping ligero cada 3 días a las 10:00 UTC (evita la pausa a los 7 días de Supabase Free)
+    - cron: "0 10 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping lightweight public zones table
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Secrets NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY no configurados todavía."
+            exit 0
+          fi
+
+          STATUS=$(curl -sS -o /tmp/ping_resp.txt -w "%{http_code}" \
+            "${SUPABASE_URL%/}/rest/v1/zones?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+
+          echo "HTTP Status: $STATUS"
+          cat /tmp/ping_resp.txt
+          echo ""
+
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            echo "Error al hacer ping a Supabase."
+            exit 1
+          fi
