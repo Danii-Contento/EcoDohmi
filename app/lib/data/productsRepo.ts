@@ -24,7 +24,12 @@ interface DbProductRow {
 
 function mapProduct(
   row: DbProductRow,
-  meta?: { isOpen?: boolean; isCertified?: boolean; personalQrUrl?: string }
+  meta?: {
+    isOpen?: boolean;
+    isCertified?: boolean;
+    personalQrUrl?: string;
+    isBlocked?: boolean;
+  }
 ): Product {
   return {
     id: row.id,
@@ -67,16 +72,21 @@ export async function listProducts(options: {
   });
 
   if (dbRows) {
-    const merchantMeta = await supabaseRest<
-      Array<{
-        id: string;
-        is_open: boolean;
-        is_certified_casera: boolean;
-        personal_qr_url: string;
-      }>
-    >("users", {
-      query: "select=id,is_open,is_certified_casera,personal_qr_url&role=eq.merchant",
-    });
+    type MerchantMetaRow = {
+      id: string;
+      is_open: boolean;
+      is_certified_casera: boolean;
+      personal_qr_url: string;
+      is_blocked?: boolean | null;
+    };
+    const merchantMeta =
+      (await supabaseRest<MerchantMetaRow[]>("users", {
+        query:
+          "select=id,is_open,is_certified_casera,personal_qr_url,is_blocked&role=eq.merchant",
+      })) ??
+      (await supabaseRest<MerchantMetaRow[]>("users", {
+        query: "select=id,is_open,is_certified_casera,personal_qr_url&role=eq.merchant",
+      }));
 
     const metaMap = new Map(
       (merchantMeta || []).map((m) => [
@@ -85,11 +95,13 @@ export async function listProducts(options: {
           isOpen: m.is_open,
           isCertified: m.is_certified_casera,
           personalQrUrl: m.personal_qr_url,
+          isBlocked: Boolean(m.is_blocked),
         },
       ])
     );
 
     return dbRows
+      .filter((row) => !metaMap.get(row.seller_id)?.isBlocked)
       .map((row) => mapProduct(row, metaMap.get(row.seller_id)))
       .filter((p) => (options.includeClosed ? true : p.sellerIsOpen !== false));
   }
@@ -97,6 +109,10 @@ export async function listProducts(options: {
   const store = getMemoryStore();
   return store.products
     .filter((p) => p.active)
+    .filter((p) => {
+      const seller = store.users.find((u) => u.id === p.sellerId);
+      return !seller?.isBlocked;
+    })
     .map((p) => {
       const seller = store.users.find((u) => u.id === p.sellerId);
       return {

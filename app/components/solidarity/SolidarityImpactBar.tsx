@@ -21,18 +21,18 @@ export function SolidarityImpactBar({
   return (
     <section
       aria-label="Meta comunitaria de platos solidarios"
-      className="rounded-2xl eco-card-altiplano p-3.5 sm:p-4 space-y-2.5"
+      className="rounded-2xl eco-card-terracota px-3.5 py-3 flex flex-col gap-2"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl eco-inset flex items-center justify-center eco-text-terracota shrink-0">
-            <HeartHandshake className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
-          </div>
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-start gap-2 min-w-0">
+          <span className="mt-0.5 eco-text-terracota-ink shrink-0">
+            <HeartHandshake className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+          </span>
           <div className="min-w-0">
-            <p className="font-brand text-[15px] font-extrabold eco-text leading-snug tabular-nums">
+            <p className="font-brand text-title-sm eco-text-terracota-ink leading-snug tabular-nums">
               {total} de {goal} platos solidarios
             </p>
-            <p className="text-[13px] eco-text-muted leading-snug">
+            <p className="text-body-sm eco-text-terracota-ink/85 dark:text-crema/80 leading-snug">
               Pagados directo al QR de Caseras en El Alto
             </p>
           </div>
@@ -41,24 +41,30 @@ export function SolidarityImpactBar({
         <button
           type="button"
           onClick={onOpenSolidarityModal}
-          className="px-3.5 min-h-[42px] rounded-xl eco-btn-cta font-brand text-[13px] font-bold inline-flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-terracota hover:bg-terracota-dark text-white font-brand text-[13px] font-bold whitespace-nowrap transition duration-state-change ease-state-change active:scale-[0.97]"
         >
           <HeartHandshake className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>Invitar plato</span>
         </button>
       </div>
 
-      <div
-        role="progressbar"
-        aria-valuenow={total}
-        aria-valuemin={0}
-        aria-valuemax={goal}
-        className="w-full h-2.5 rounded-full bg-arena/60 dark:bg-altiplano/50 overflow-hidden"
-      >
+      <div className="flex items-center gap-2.5">
         <div
-          className="h-full rounded-full bg-terracota transition-all duration-300"
-          style={{ width: `${Math.max(4, progressPct)}%` }}
-        />
+          role="progressbar"
+          aria-valuenow={total}
+          aria-valuemin={0}
+          aria-valuemax={goal}
+          aria-label="Progreso de campaña solidaria"
+          className="flex-1 h-1.5 rounded-full bg-arena dark:bg-altiplano/50 overflow-hidden"
+        >
+          <div
+            className="h-full rounded-full bg-terracota transition-all duration-card-transition ease-card-transition"
+            style={{ width: `${Math.max(4, progressPct)}%` }}
+          />
+        </div>
+        <span className="font-brand text-[13px] font-bold eco-text-terracota-ink tabular-nums whitespace-nowrap">
+          {progressPct}% meta
+        </span>
       </div>
     </section>
   );

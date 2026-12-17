@@ -25,9 +25,3 @@ next-env.d.ts
 /vercel
 .vercel
 /_legacy_*
-
-# Documentos internos y llaves privadas
-AGENTS.md
-prompt_*.md
-*.key
-*.secret

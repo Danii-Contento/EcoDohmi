@@ -188,32 +188,28 @@ export function QuickOrderModal({
     >
       <form
         onSubmit={handleConfirm}
-        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl eco-card flex flex-col max-h-[92vh] overflow-hidden"
+        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl eco-page border border-arena dark:border-altiplano shadow-card-lift flex flex-col max-h-[92vh] overflow-hidden"
       >
-        <div className="p-5 pb-3 border-b border-arena flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="text-[13px] font-medium eco-text-altiplano block">
-              {product.sellerName} · {getZoneName(originZoneId)}
-            </span>
-            <h2 className="font-brand text-xl font-extrabold eco-text leading-snug">
-              {product.name}
-            </h2>
+        <div className="relative overflow-hidden bg-altiplano text-crema px-4 py-3.5 shrink-0">
+          <svg className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.08]" viewBox="0 0 390 64" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path d="M95 62 C95 22, 138 6, 195 6 C252 6, 295 22, 295 62" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-[13px] font-medium text-crema/90 block truncate">{product.sellerName} · {getZoneName(originZoneId)}</span>
+              <h2 className="font-brand text-headline-md text-white leading-snug text-balance">{product.name}</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white shrink-0 transition-colors duration-state-change">
+              <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="w-10 h-10 rounded-xl eco-inset flex items-center justify-center shrink-0"
-          >
-            <X className="w-5 h-5" strokeWidth={2} />
-          </button>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+        <div className="p-4 space-y-4 overflow-y-auto flex-1">
           {error && (
             <div
               role="alert"
-              className="p-3 rounded-xl eco-alert-error text-[13px] font-medium flex items-center gap-2"
+              className="p-3 rounded-2xl eco-alert-error text-[13px] font-medium flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>{error}</span>
@@ -233,10 +229,10 @@ export function QuickOrderModal({
           />
 
           {/* Cantidad */}
-          <div className="rounded-2xl eco-inset p-3.5 flex items-center justify-between">
+          <div className="rounded-2xl eco-card px-4 py-3.5 flex items-center justify-between gap-3">
             <div>
-              <span className="text-[13px] eco-text-muted block">Cantidad</span>
-              <strong className="font-brand text-xl font-extrabold eco-text tabular-nums">
+              <span className="text-body-sm eco-text-muted block">Cantidad</span>
+              <strong className="font-brand text-headline-lg eco-text tabular-nums">
                 {formatBs(productSubtotalBs)}
               </strong>
             </div>
@@ -245,18 +241,18 @@ export function QuickOrderModal({
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Disminuir cantidad"
-                className="w-11 h-11 rounded-xl eco-btn-ghost flex items-center justify-center"
+                className="w-10 h-10 rounded-full eco-btn-ghost flex items-center justify-center transition-colors duration-state-change"
               >
                 <Minus className="w-4 h-4" strokeWidth={2} />
               </button>
-              <span className="w-8 text-center font-brand text-lg font-extrabold eco-text tabular-nums">
+              <span className="w-8 text-center font-brand text-headline-md eco-text tabular-nums">
                 {quantity}
               </span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(20, q + 1))}
                 aria-label="Aumentar cantidad"
-                className="w-11 h-11 rounded-xl eco-btn-ghost flex items-center justify-center"
+                className="w-10 h-10 rounded-full eco-btn-ghost flex items-center justify-center transition-colors duration-state-change"
               >
                 <Plus className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -265,56 +261,45 @@ export function QuickOrderModal({
 
           {/* Destino en envío vs referencia del puesto en pickup */}
           {isPickup ? (
-            <div className="rounded-2xl eco-card-altiplano p-3.5 space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium eco-text-altiplano">
+            <div className="rounded-2xl eco-card-altiplano p-4 space-y-1">
+              <span className="inline-flex items-center gap-1.5 text-body-sm eco-text-altiplano">
                 <Store className="w-4 h-4" strokeWidth={2} />
                 <span>Puesto de recojo sin hacer fila</span>
               </span>
-              <p className="font-brand text-[15px] font-bold eco-text">
+              <p className="font-brand text-title-sm eco-text">
                 {product.sellerName} · {getZoneName(originZoneId)}
               </p>
               {product.sellerAddress && (
-                <p className="text-[13px] eco-text-muted">
+                <p className="text-body-sm eco-text-muted">
                   Referencia: {product.sellerAddress}
                 </p>
               )}
             </div>
           ) : (
-            <div className="space-y-2.5 rounded-2xl eco-inset p-3.5">
-              <select
-                aria-label="Tu zona en El Alto"
-                value={destinationZoneId}
-                onChange={(e) => setDestinationZoneId(e.target.value)}
-                className="w-full min-h-[48px] px-3 rounded-xl eco-input text-[14px] font-medium"
-              >
-                {EL_ALTO_ZONES.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.name} ({z.district})
-                  </option>
-                ))}
-              </select>
-              <p className="text-[13px] font-medium eco-text-altiplano flex items-center gap-1.5 tabular-nums">
+            <div className="space-y-3 rounded-2xl eco-card p-4">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="order-zone-select" className="text-body-sm eco-text-muted">Tu zona en El Alto</label>
+                <select id="order-zone-select" value={destinationZoneId} onChange={(e) => setDestinationZoneId(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl eco-input text-body-md font-medium">
+                  {EL_ALTO_ZONES.map((z) => (
+                    <option key={z.id} value={z.id}>{z.name} ({z.district})</option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-body-sm eco-text-altiplano flex items-center gap-1.5 tabular-nums">
                 <MapPin className="w-4 h-4 text-terracota shrink-0" strokeWidth={2} />
-                <span>
-                  {quote.originName} → {quote.destinationName}: {quote.tierLabel} (
-                  {formatBs(quote.feeBs)})
-                </span>
+                <span>{quote.originName} → {quote.destinationName}: {quote.tierLabel} ({formatBs(quote.feeBs)})</span>
               </p>
-              <input
-                type="text"
-                required
-                value={deliveryAddress}
-                onChange={(e) => setDeliveryAddress(e.target.value)}
-                placeholder="Referencia textual (calle, esquina, color puerta) *"
-                className="w-full min-h-[48px] px-3 rounded-xl eco-input text-[14px]"
-              />
+              <div className="flex flex-col gap-1">
+                <label htmlFor="order-delivery-address" className="text-body-sm eco-text-muted">Referencia para el Eco-Rider</label>
+                <input id="order-delivery-address" type="text" required value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Referencia textual (calle, esquina, color puerta) *" className="w-full min-h-[46px] px-3 rounded-xl eco-input text-body-md" />
+              </div>
             </div>
           )}
 
           {/* QR personal de la casera si existe */}
           {product.sellerPersonalQrUrl && (
-            <div className="rounded-2xl eco-inset p-3 text-center space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium eco-text-altiplano">
+            <div className="rounded-2xl eco-card p-3.5 text-center space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-body-sm eco-text-altiplano">
                 <QrCode className="w-4 h-4" strokeWidth={2} />
                 <span>QR personal de {product.sellerName}</span>
               </span>
@@ -327,14 +312,17 @@ export function QuickOrderModal({
           )}
 
           {/* Datos del vecino */}
-          <div className="space-y-3">
+          <div className="rounded-2xl eco-card p-4 space-y-3">
+            <h3 className="font-brand text-title-sm eco-text">
+              Tus datos para la Casera
+            </h3>
             <input
               type="text"
               required
               value={buyerName}
               onChange={(e) => setBuyerName(e.target.value)}
               placeholder="Tu nombre *"
-              className="w-full min-h-[48px] px-3 rounded-xl eco-input text-[14px]"
+              className="w-full min-h-[46px] px-3 rounded-xl eco-input text-body-md"
             />
             <BolivianPhoneField
               id="order-buyer-phone"
@@ -347,7 +335,7 @@ export function QuickOrderModal({
               value={specialNotes}
               onChange={(e) => setSpecialNotes(e.target.value)}
               placeholder="Nota opcional (ej. sin ají, paso en 15 min...)"
-              className="w-full min-h-[48px] px-3 rounded-xl eco-input text-[14px]"
+              className="w-full min-h-[46px] px-3 rounded-xl eco-input text-body-md"
             />
           </div>
 
@@ -367,16 +355,10 @@ export function QuickOrderModal({
           />
         </div>
 
-        <div className="p-4 border-t border-arena bg-white dark:bg-[#1A2C21]">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full min-h-[52px] px-4 py-3 rounded-xl eco-btn-cta font-brand text-[16px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-60"
-          >
+        <div className="px-4 py-3 border-t border-arena dark:border-altiplano eco-page shrink-0">
+          <button type="submit" disabled={isSubmitting} className="w-full min-h-[52px] px-5 py-3.5 rounded-xl eco-btn-cta font-brand text-[15px] font-bold flex items-center justify-center gap-2 shadow-card-soft active:scale-[0.98] transition duration-state-change disabled:opacity-60">
             <MessageCircle className="w-5 h-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>
-              {isSubmitting ? "Confirmando pedido..." : "Pedir ahora por WhatsApp"}
-            </span>
+            <span>{isSubmitting ? "Confirmando pedido..." : "Pedir ahora por WhatsApp"}</span>
           </button>
         </div>
       </form>

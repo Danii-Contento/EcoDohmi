@@ -20,44 +20,57 @@ export function SolidarityExtraSelector({
   onSelectAmount,
 }: SolidarityExtraSelectorProps) {
   return (
-    <div className="rounded-2xl eco-card-terracota p-3.5 space-y-2.5">
-      <label className="flex items-start gap-2.5 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => onToggle(e.target.checked)}
-          className="mt-1 w-4 h-4 accent-[#D96B27]"
-        />
-        <span className="text-[13px] eco-text leading-snug">
-          <strong className="font-brand font-bold inline-flex items-center gap-1">
-            <HeartHandshake className="w-4 h-4 text-terracota" strokeWidth={2} />
-            <span>Donar un extra solidario a {sellerName}</span>
-          </strong>
-          <span className="block eco-text-muted mt-0.5">
-            100% va a su QR para que pueda preparar más platos solidarios hoy.
-          </span>
+    <div className="rounded-2xl eco-card-terracota p-4 flex flex-col gap-3">
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 eco-text-terracota-ink shrink-0">
+          <HeartHandshake className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
         </span>
-      </label>
-
-      {enabled && (
-        <div className="grid grid-cols-3 gap-2 pt-1">
-          {SOLIDARITY_EXTRA_AMOUNTS_BS.map((amt) => {
-            const selected = amountBs === amt;
-            return (
-              <button
-                key={amt}
-                type="button"
-                onClick={() => onSelectAmount(amt)}
-                className={`min-h-[42px] rounded-xl font-brand text-[14px] font-bold tabular-nums transition ${
-                  selected ? "bg-terracota text-white" : "eco-btn-ghost"
-                }`}
-              >
-                +Bs {amt}
-              </button>
-            );
-          })}
+        <div className="flex flex-col gap-0.5">
+          <h3 className="font-brand text-title-sm eco-text-terracota-ink">
+            ¿Sumas un Aporte Solidario?
+          </h3>
+          <p className="text-body-sm eco-text-terracota-ink/85 dark:text-crema/80 text-pretty">
+            Va 100% directo al QR de {sellerName} para preparar más platos solidarios hoy.
+          </p>
         </div>
-      )}
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5">
+        <button
+          type="button"
+          aria-pressed={!enabled}
+          onClick={() => onToggle(false)}
+          className={`min-h-[38px] px-1 rounded-full font-brand text-[13px] font-bold tabular-nums transition-colors duration-state-change ease-state-change ${
+            !enabled
+              ? "bg-terracota border border-terracota text-white"
+              : "eco-btn-ghost"
+          }`}
+        >
+          No hoy
+        </button>
+
+        {SOLIDARITY_EXTRA_AMOUNTS_BS.map((amt) => {
+          const selected = enabled && amountBs === amt;
+          return (
+            <button
+              key={amt}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => {
+                onToggle(true);
+                onSelectAmount(amt);
+              }}
+              className={`min-h-[38px] px-1 rounded-full font-brand text-[13px] font-bold tabular-nums transition-colors duration-state-change ease-state-change ${
+                selected
+                  ? "bg-terracota border border-terracota text-white"
+                  : "eco-btn-ghost"
+              }`}
+            >
+              +Bs {amt}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

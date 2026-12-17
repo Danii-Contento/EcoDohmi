@@ -61,6 +61,7 @@ export interface User {
   hasPin?: boolean;
   email?: string;
   isLoggedIn: boolean;
+  isBlocked?: boolean;
   isOpen?: boolean;
   digitalKitPaid?: boolean;
   digitalKitAmountBs?: number;

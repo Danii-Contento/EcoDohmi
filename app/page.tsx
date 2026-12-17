@@ -2,45 +2,33 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { LogIn, ShieldCheck, ShoppingBag } from "lucide-react";
-import { AccessPortalModal } from "@/app/components/AccessPortalModal";
+import { Bike, ChevronDown, ShoppingBag, Store } from "lucide-react";
 import { EcoDohmiLogo } from "@/app/components/EcoDohmiLogo";
 import { OrderConfirmationCard } from "@/app/components/OrderConfirmationCard";
 import { QuickOrderModal } from "@/app/components/QuickOrderModal";
-import { SolidarityImpactBar } from "@/app/components/solidarity/SolidarityImpactBar";
-import { SolidarityMealModal } from "@/app/components/solidarity/SolidarityMealModal";
-import { QuickIntentOnboarding } from "@/app/components/welcome/QuickIntentOnboarding";
 import { SwipeDishDeck } from "@/app/components/welcome/SwipeDishDeck";
-import { Order, Product, SolidarityStats, User } from "@/app/types/ecodohmi";
+import { Order, Product, User } from "@/app/types/ecodohmi";
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [stats, setStats] = useState<SolidarityStats | null>(null);
   const [buyer, setBuyer] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [portalOpen, setPortalOpen] = useState(false);
-  const [intentOpen, setIntentOpen] = useState(false);
-  const [solidarityOpen, setSolidarityOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       setIsLoading(true);
-      const [prodRes, solRes, userRes] = await Promise.all([
+      const [prodRes, userRes] = await Promise.all([
         fetch("/api/products", { cache: "no-store" }),
-        fetch("/api/solidarity", { cache: "no-store" }),
         fetch("/api/users", { cache: "no-store" }),
       ]);
 
       if (prodRes.ok) {
         const prodData = await prodRes.json();
         setProducts(Array.isArray(prodData.products) ? prodData.products : []);
-      }
-      if (solRes.ok) {
-        const solData = await solRes.json();
-        setStats(solData.stats ?? null);
       }
       if (userRes.ok) {
         const userData = await userRes.json();
@@ -51,21 +39,18 @@ export default function HomePage() {
     }
   }, []);
 
-  const refreshSolidarity = useCallback(async () => {
-    try {
-      const res = await fetch("/api/solidarity", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data.stats ?? null);
-      }
-    } catch {
-      // ignore transient network errors
-    }
-  }, []);
-
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   const swipeDishes = useMemo(() => {
     const readyFoods = products.filter(
@@ -76,108 +61,118 @@ export default function HomePage() {
 
   const handleOrderCreated = (order: Order) => {
     setConfirmedOrder(order);
-    void refreshSolidarity();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 w-full bg-altiplano text-crema border-b border-altiplano-dark shadow-card-soft">
-        <div className="max-w-xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 w-full bg-altiplano text-crema border-b border-altiplano-dark">
+        <div className="relative max-w-md mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
           <EcoDohmiLogo variant="horizontal" inverted size="sm" />
 
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-crema/15 text-crema text-[13px] font-medium">
-              Recoger en puesto · Bs 0
-            </span>
-            <button
-              type="button"
-              onClick={() => setPortalOpen(true)}
-              className="px-3.5 min-h-[42px] rounded-xl bg-terracota hover:bg-terracota-dark text-white text-[13px] font-brand font-bold inline-flex items-center gap-1.5 transition"
-            >
-              <LogIn className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span>Ingresar</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="px-4 min-h-[38px] rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-crema text-[13px] font-brand font-bold inline-flex items-center gap-1.5 transition duration-state-change ease-state-change active:scale-[0.97]"
+          >
+            <span>Ingresar</span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 transition-transform duration-state-change ${
+                menuOpen ? "rotate-180" : ""
+              }`}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </button>
+
+          {menuOpen && (
+            <>
+              <div
+                aria-hidden="true"
+                onClick={() => setMenuOpen(false)}
+                className="fixed inset-0 z-40"
+              />
+              <div
+                role="menu"
+                aria-label="Opciones de ingreso"
+                className="absolute right-4 top-full mt-2 w-64 rounded-2xl eco-card p-1.5 shadow-card-lift z-50 flex flex-col gap-1"
+              >
+                <Link
+                  href="/marketplace"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="w-full px-3.5 min-h-[44px] rounded-xl hover:bg-crema dark:hover:bg-[#15241B] inline-flex items-center gap-2.5 transition-colors duration-state-change"
+                >
+                  <ShoppingBag
+                    className="w-4 h-4 text-terracota shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="font-brand text-[14px] font-bold eco-text">
+                    Ir al mercado
+                  </span>
+                </Link>
+
+                <Link
+                  href="/panel-caserita"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="w-full px-3.5 min-h-[44px] rounded-xl hover:bg-crema dark:hover:bg-[#15241B] inline-flex items-center gap-2.5 transition-colors duration-state-change"
+                >
+                  <Store
+                    className="w-4 h-4 eco-text-altiplano shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="font-brand text-[14px] font-bold eco-text">
+                    Entrar a tu puestito
+                  </span>
+                </Link>
+
+                <Link
+                  href="/panel-rider"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="w-full px-3.5 min-h-[44px] rounded-xl hover:bg-crema dark:hover:bg-[#15241B] inline-flex items-center gap-2.5 transition-colors duration-state-change"
+                >
+                  <Bike
+                    className="w-4 h-4 eco-text-altiplano shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="font-brand text-[14px] font-bold eco-text">
+                    Comenzar a repartir
+                  </span>
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4">
-        <SolidarityImpactBar
-          stats={stats}
-          onOpenSolidarityModal={() => setSolidarityOpen(true)}
-        />
-
-        {confirmedOrder && (
+      <main className="flex-1 w-full max-w-[400px] mx-auto px-4 py-4 flex flex-col justify-center">
+        {confirmedOrder ? (
           <OrderConfirmationCard
             order={confirmedOrder}
             buyer={buyer}
             onBuyerRegistered={(u) => setBuyer(u)}
             onDismiss={() => setConfirmedOrder(null)}
           />
-        )}
-
-        <section aria-label="Elige qué comer hoy" className="space-y-3">
-          <div className="px-1">
-            <h1 className="font-brand text-2xl font-extrabold eco-text leading-tight">
-              ¿Qué comemos hoy en El Alto?
-            </h1>
-            <p className="text-[14px] eco-text-muted">
-              Desliza para elegir rápido, paga directo al QR de tu Casera y pasa a recoger sin fila.
-            </p>
-          </div>
-
+        ) : (
           <SwipeDishDeck
             products={swipeDishes}
             isLoading={isLoading}
             onSelectDish={(dish) => setActiveProduct(dish)}
-            onAlreadyKnowWhatIWant={() => setIntentOpen(true)}
           />
-        </section>
-
-        <div className="pt-1 flex justify-center">
-          <Link
-            href="/marketplace"
-            className="w-full min-h-[48px] px-4 rounded-xl eco-card text-[14px] font-brand font-bold eco-text-altiplano inline-flex items-center justify-center gap-2 hover:border-altiplano transition"
-          >
-            <ShoppingBag className="w-4 h-4 text-terracota" strokeWidth={2} />
-            <span>Explorar todo el Mercado del Barrio</span>
-          </Link>
-        </div>
-
-        <footer className="rounded-2xl eco-card p-4 flex items-start gap-3 text-[13px] eco-text-muted">
-          <ShieldCheck
-            className="w-5 h-5 eco-text-altiplano shrink-0 mt-0.5"
-            strokeWidth={2}
-          />
-          <p className="leading-relaxed">
-            <strong className="eco-text font-medium">Trato directo y sin custodia:</strong>{" "}
-            pagas el precio real del puesto directo al QR de tu Casera (0% comisión).
-          </p>
-        </footer>
+        )}
       </main>
-
-      <AccessPortalModal open={portalOpen} onClose={() => setPortalOpen(false)} />
-
-      <QuickIntentOnboarding
-        open={intentOpen}
-        products={products}
-        onClose={() => setIntentOpen(false)}
-        onPickProduct={(dish) => setActiveProduct(dish)}
-      />
 
       <QuickOrderModal
         product={activeProduct}
         buyer={buyer}
         onClose={() => setActiveProduct(null)}
-        onOrderCreated={handleOrderCreated}
-      />
-
-      <SolidarityMealModal
-        open={solidarityOpen}
-        products={products}
-        buyer={buyer}
-        onClose={() => setSolidarityOpen(false)}
         onOrderCreated={handleOrderCreated}
       />
     </div>

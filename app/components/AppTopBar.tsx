@@ -1,98 +1,82 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Bike, LogIn, ShoppingBag, Store, User } from "lucide-react";
-import { AccessPortalModal } from "./AccessPortalModal";
+import { HeartHandshake } from "lucide-react";
+import { SOLIDARITY_GOAL_MEALS } from "@/app/lib/featureFlags";
 import { EcoDohmiLogo } from "./EcoDohmiLogo";
 
-const NAV_ITEMS = [
-  { href: "/marketplace", label: "Mercado", Icon: ShoppingBag },
-  { href: "/panel-caserita", label: "Casera", Icon: Store },
-  { href: "/panel-rider", label: "Rider", Icon: Bike },
-  { href: "/perfil-usuario", label: "Perfil", Icon: User },
-];
-
 /**
- * Barra superior en Verde Altiplano (#1E4D2B) con logotipo invertido en Crema Papel,
- * botón "Ingresar" e íconos lucide-react (strokeWidth=2). Encaje perfecto en 360px.
+ * Barra superior minimalista en Verde Altiplano (#1E4D2B):
+ * solo logotipo EcoDohmi y el objetivo comunitario de platos solidarios.
  */
 export function AppTopBar() {
-  const pathname = usePathname();
-  const [portalOpen, setPortalOpen] = useState(false);
+  const [totalMeals, setTotalMeals] = useState(0);
+  const [goalMeals, setGoalMeals] = useState(SOLIDARITY_GOAL_MEALS);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/solidarity", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.stats) return;
+        setTotalMeals(Number(data.stats.totalMeals ?? 0));
+        setGoalMeals(Number(data.stats.goalMeals ?? SOLIDARITY_GOAL_MEALS));
+      })
+      .catch(() => {
+        // fallback silencioso al objetivo base
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <>
-      <header className="sticky top-0 z-30 w-full bg-altiplano text-crema border-b border-altiplano-dark shadow-card-soft">
-        <div className="max-w-3xl mx-auto px-3 sm:px-4">
-          <div className="py-2.5 flex items-center justify-between gap-2">
-            <Link href="/" className="shrink-0" aria-label="Inicio EcoDohmi">
-              <EcoDohmiLogo variant="horizontal" inverted size="sm" />
-            </Link>
+    <header className="sticky top-0 z-30 w-full relative overflow-hidden bg-altiplano text-crema border-b border-altiplano-dark shadow-card-soft">
+      <svg
+        className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.08]"
+        viewBox="0 0 390 64"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <path
+          d="M95 62 C95 22, 138 6, 195 6 C252 6, 295 22, 295 62"
+          stroke="#FFFFFF"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M120 62 C120 30, 152 16, 195 16 C238 16, 270 30, 270 62"
+          stroke="#FFFFFF"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
 
-            <div className="flex items-center gap-1.5">
-              <nav
-                aria-label="Navegación principal"
-                className="hidden sm:flex items-center gap-1.5"
-              >
-                {NAV_ITEMS.map(({ href, label, Icon }) => {
-                  const active = pathname === href;
-                  return (
-                    <Link
-                      key={href}
-                      href={href}
-                      className={`px-3 min-h-[40px] rounded-xl text-[14px] font-medium inline-flex items-center gap-1.5 transition ${
-                        active
-                          ? "bg-terracota text-white"
-                          : "text-crema/90 hover:bg-crema/10"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                      <span>{label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
+      <div className="relative max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+        <Link
+          href="/"
+          className="shrink-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-crema"
+          aria-label="Inicio EcoDohmi"
+        >
+          <EcoDohmiLogo variant="horizontal" inverted size="sm" />
+        </Link>
 
-              <button
-                type="button"
-                onClick={() => setPortalOpen(true)}
-                className="px-3 min-h-[40px] rounded-xl bg-terracota hover:bg-terracota-dark text-white text-[13px] font-brand font-bold inline-flex items-center gap-1.5 shrink-0 transition"
-              >
-                <LogIn className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                <span>Ingresar</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Sub-barra móvil 360px integrada en Verde Altiplano (4 pestañas equilibradas >= 13px) */}
-          <nav
-            aria-label="Navegación móvil"
-            className="sm:hidden grid grid-cols-4 gap-1 pb-2 border-t border-crema/15 pt-1.5"
-          >
-            {NAV_ITEMS.map(({ href, label, Icon }) => {
-              const active = pathname === href;
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`min-h-[44px] px-1 rounded-xl text-[13px] font-medium flex flex-col items-center justify-center gap-0.5 transition ${
-                    active
-                      ? "bg-terracota text-white"
-                      : "text-crema/90 hover:bg-crema/10"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  <span className="leading-none">{label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+        <div
+          aria-label="Objetivo de platos solidarios"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 border border-white/25 text-crema text-[13px] font-medium tabular-nums whitespace-nowrap"
+        >
+          <HeartHandshake
+            className="w-4 h-4 text-terracota-tint shrink-0"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <span>
+            {totalMeals} / {goalMeals} platos solidarios
+          </span>
         </div>
-      </header>
-
-      <AccessPortalModal open={portalOpen} onClose={() => setPortalOpen(false)} />
-    </>
+      </div>
+    </header>
   );
 }

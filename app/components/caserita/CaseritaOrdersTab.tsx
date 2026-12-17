@@ -5,6 +5,7 @@ import {
   Bike,
   CheckCircle2,
   ClipboardList,
+  HeartHandshake,
   KeyRound,
   Package,
   QrCode,
@@ -59,6 +60,15 @@ export function CaseritaOrdersTab({
     });
   }, [orders]);
 
+  const solidarityTotalBs = useMemo(
+    () =>
+      orders.reduce(
+        (sum, ord) => sum + Math.max(0, Number(ord.solidarityExtraBs ?? 0)),
+        0
+      ),
+    [orders]
+  );
+
   const weeklySalesBs = salesSummary?.grossSalesBs ?? 0;
   const completedDelivery = salesSummary?.completedDeliveryCount ?? 0;
   const completedPickup = salesSummary?.completedPickupCount ?? 0;
@@ -68,59 +78,70 @@ export function CaseritaOrdersTab({
       {/* Tarjeta limpia de Resumen de Ventas (cero deudas semanales) */}
       <section
         aria-label="Resumen de Ventas"
-        className="rounded-2xl eco-card-altiplano p-4 sm:p-5 space-y-3"
+        className="rounded-2xl eco-card-altiplano p-4 sm:p-5 flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium eco-text-altiplano">
-            <ClipboardList className="w-4 h-4" strokeWidth={2} />
-            <span>Resumen de Ventas · Esta semana</span>
+          <span className="inline-flex items-center gap-1.5 text-body-sm eco-text-muted">
+            <ClipboardList
+              className="w-4 h-4 eco-text-altiplano shrink-0"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>Tus ventas esta semana (100% tuyas)</span>
           </span>
-          <span className="px-3 py-1 rounded-full eco-alert-success text-[13px] font-medium">
+          <span className="px-3 py-0.5 rounded-full eco-alert-success text-[13px] font-medium">
             Cero deudas semanales
           </span>
         </div>
 
-        <p className="font-brand text-2xl font-extrabold eco-text leading-snug tabular-nums">
-          Vendiste{" "}
-          <span className="eco-text-altiplano">{formatBs(weeklySalesBs)}</span>{" "}
-          esta semana{" "}
-          <span className="block text-[14px] font-sans font-medium eco-text-muted">
-            (100% tuyos — 0% comisión)
-          </span>
-        </p>
+        <div>
+          <p className="font-brand text-display-price eco-text-altiplano tabular-nums">
+            {formatBs(weeklySalesBs)}
+          </p>
+          <p className="text-body-sm eco-text-muted">
+            0% comisión sobre tus ventas
+          </p>
+        </div>
 
-        <div className="rounded-xl eco-inset p-3.5 text-[14px] font-medium eco-text flex flex-wrap items-center gap-2 tabular-nums">
-          <span className="inline-flex items-center gap-1.5 eco-text-altiplano">
-            <Bike className="w-4 h-4" strokeWidth={2} />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full eco-alert-success text-[13px] font-medium tabular-nums">
+            <Bike className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>{completedDelivery} con envío</span>
           </span>
-          <span className="eco-text-muted" aria-hidden="true">
-            •
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full eco-inset text-[13px] font-medium eco-text tabular-nums">
+            <Store
+              className="w-3.5 h-3.5 shrink-0 eco-text-altiplano"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>{completedPickup} recogidos</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 eco-text-terracota">
-            <Store className="w-4 h-4" strokeWidth={2} />
-            <span>{completedPickup} para recoger en tienda</span>
-          </span>
+          {solidarityTotalBs > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full eco-card-terracota text-[13px] font-medium eco-text-terracota-ink tabular-nums">
+              <HeartHandshake className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{formatBs(solidarityTotalBs)} Aporte Solidario</span>
+            </span>
+          )}
         </div>
       </section>
 
       {/* Kit de Alta Digital (pago único opcional Bs 30–50) */}
       <section
         aria-label="Kit de Alta Digital"
-        className="rounded-2xl eco-card p-4 space-y-3"
+        className="rounded-2xl eco-card p-4 flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-brand text-[16px] font-bold eco-text">
+            <h3 className="font-brand text-title-sm eco-text">
               Kit de Alta Digital (opcional, pago único Bs 30–50)
             </h3>
-            <p className="text-[13px] eco-text-muted">
+            <p className="text-body-sm eco-text-muted">
               Fotos iniciales, letrero QR en tu puesto y configuración asistida.
             </p>
           </div>
           {merchant.digitalKitPaid && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full eco-alert-success text-[13px] font-medium tabular-nums">
-              <CheckCircle2 className="w-4 h-4" strokeWidth={2} />
+              <CheckCircle2 className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
               <span>Cubierto ({formatBs(merchant.digitalKitAmountBs || 40)})</span>
             </span>
           )}
@@ -132,7 +153,7 @@ export function CaseritaOrdersTab({
             value={kitAmount}
             onChange={(e) => setKitAmount(Number(e.target.value))}
             disabled={busyKit}
-            className="min-h-[48px] px-3 rounded-xl eco-input text-[14px] font-medium tabular-nums"
+            className="min-h-[46px] px-3 rounded-xl eco-input text-body-md font-medium tabular-nums"
           >
             <option value={30}>Bs 30</option>
             <option value={40}>Bs 40</option>
@@ -143,7 +164,7 @@ export function CaseritaOrdersTab({
             type="button"
             disabled={busyKit}
             onClick={() => onUpdateDigitalKit(!merchant.digitalKitPaid, kitAmount)}
-            className="min-h-[48px] px-4 rounded-xl eco-btn-ghost text-[13px] font-medium disabled:opacity-60"
+            className="min-h-[46px] px-4 rounded-full eco-btn-ghost font-brand text-[13px] font-bold disabled:opacity-60 transition duration-state-change"
           >
             {busyKit
               ? "Guardando..."
@@ -155,34 +176,34 @@ export function CaseritaOrdersTab({
       </section>
 
       {/* Lista de Pedidos con etiquetas Envío sin emisiones / Recoger en tienda */}
-      <section aria-label="Mis pedidos" className="rounded-2xl eco-card p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-brand text-xl font-extrabold eco-text inline-flex items-center gap-2 tabular-nums">
-            <Package className="w-5 h-5 eco-text-altiplano" strokeWidth={2} />
+      <section aria-label="Mis pedidos" className="space-y-3">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h2 className="font-brand text-headline-md eco-text inline-flex items-center gap-2 tabular-nums">
+            <Package className="w-5 h-5 eco-text-altiplano" strokeWidth={2} aria-hidden="true" />
             <span>Pedidos ({sortedOrders.length})</span>
           </h2>
           <button
             type="button"
             disabled={isLoading}
             onClick={onRefresh}
-            className="px-3.5 min-h-[48px] rounded-xl eco-btn-ghost text-[13px] font-medium inline-flex items-center gap-1.5"
+            className="px-3.5 min-h-[40px] rounded-full eco-btn-ghost text-[13px] font-medium inline-flex items-center gap-1.5 transition duration-state-change active:scale-[0.97]"
           >
-            <RefreshCw className="w-4 h-4 eco-text-altiplano" strokeWidth={2} />
+            <RefreshCw className="w-4 h-4 eco-text-altiplano" strokeWidth={2} aria-hidden="true" />
             <span>{isLoading ? "Cargando..." : "Actualizar"}</span>
           </button>
         </div>
 
         {sortedOrders.length === 0 ? (
-          <div className="rounded-2xl eco-inset p-6 text-center space-y-1.5">
-            <p className="text-[14px] font-medium eco-text">
+          <div className="rounded-2xl eco-card p-6 text-center space-y-1.5">
+            <p className="text-body-md font-medium eco-text">
               Aún no recibiste pedidos
             </p>
-            <p className="text-[13px] eco-text-muted">
+            <p className="text-body-sm eco-text-muted">
               Comparte el enlace de tu tienda por WhatsApp para recibir tus primeros pedidos.
             </p>
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {sortedOrders.map((ord) => {
               const isPickup = ord.fulfillmentType === "pickup";
               const statusCopy = getOrderStatusCopy(ord.status, ord.fulfillmentType);
@@ -197,9 +218,23 @@ export function CaseritaOrdersTab({
               return (
                 <article
                   key={ord.id}
-                  className="rounded-2xl eco-inset p-4 space-y-3"
+                  className="relative overflow-hidden rounded-2xl eco-card p-4 flex flex-col gap-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <svg
+                    className="pointer-events-none absolute right-2 top-2 w-20 h-14 opacity-[0.08] eco-text-altiplano"
+                    viewBox="0 0 80 56"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M10 50 H20 C13 43, 10 34, 10 26 C10 13, 24 4, 40 4 C56 4, 70 13, 70 26 C70 34, 67 43, 60 50 H70"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+
+                  <div className="relative flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-medium ${
@@ -209,14 +244,14 @@ export function CaseritaOrdersTab({
                         }`}
                       >
                         {isPickup ? (
-                          <Store className="w-3.5 h-3.5" strokeWidth={2} />
+                          <Store className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                         ) : (
-                          <Bike className="w-3.5 h-3.5" strokeWidth={2} />
+                          <Bike className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                         )}
                         <span>{isPickup ? "Recoger en puesto" : "Envío sin emisiones"}</span>
                       </span>
                       {ord.isSolidarityMeal && (
-                        <span className="px-2.5 py-1 rounded-full eco-alert-success text-[12px] font-bold">
+                        <span className="px-2.5 py-1 rounded-full eco-alert-success text-[13px] font-bold">
                           Plato Solidario
                         </span>
                       )}
@@ -227,38 +262,34 @@ export function CaseritaOrdersTab({
                     </span>
                   </div>
 
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="relative flex items-start justify-between gap-2">
                     <div className="space-y-0.5 min-w-0">
-                      <h3 className="font-brand text-lg font-bold eco-text leading-snug">
+                      <h3 className="font-brand text-headline-md eco-text text-balance leading-snug">
                         {ord.quantity > 1 ? `${ord.quantity}x ` : ""}
                         {ord.productName}
                       </h3>
-                      <p className="text-[13px] eco-text-muted">
+                      <p className="text-body-sm eco-text-muted">
                         Vecino: <strong className="eco-text font-medium">{ord.buyerName}</strong>
                         {!isPickup && ` · Destino: ${getZoneName(ord.destinationZoneId)}`}
                       </p>
                       {ord.specialNotes && (
-                        <p className="text-[13px] eco-card-terracota rounded-xl px-3 py-2 mt-1.5">
+                        <p className="text-body-sm eco-card-terracota eco-text-terracota-ink rounded-xl px-3 py-2 mt-1.5">
                           Nota: {ord.specialNotes}
                         </p>
                       )}
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="font-brand text-xl font-extrabold eco-text-altiplano tabular-nums block">
+                      <span className="font-brand text-headline-lg eco-text-altiplano tabular-nums block">
                         +{formatBs(ord.productSubtotalBs)}
                       </span>
-                      <span className="text-[13px] eco-text-muted">100% tuyos</span>
+                      <span className="text-body-sm eco-text-muted">100% tuyos</span>
                     </div>
                   </div>
 
-                  {/* Caja clara de Pago Único QR */}
-                  <div
-                    className={`rounded-xl p-3.5 text-[14px] font-medium flex items-start gap-2.5 tabular-nums ${
-                      isPickup ? "eco-card-terracota" : "eco-alert-success"
-                    }`}
-                  >
-                    <QrCode className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={2} />
+                  {/* Caja destacada de instrucción Pago Único QR */}
+                  <div className="relative rounded-xl bg-crema dark:bg-[#15241B] border-2 border-terracota px-3.5 py-3 flex items-start gap-2.5 text-body-md eco-text tabular-nums">
+                    <QrCode className="w-5 h-5 text-terracota shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
                     {isPickup ? (
                       <span>
                         Total QR recibido:{" "}
@@ -298,12 +329,12 @@ export function CaseritaOrdersTab({
 
                   {/* PIN de retiro para dictar al Eco-Rider en delivery */}
                   {!statusCopy.isDelivered && !isPickup && ord.pickupPin && (
-                    <div className="rounded-2xl eco-pin-box p-4 text-center space-y-1.5">
-                      <span className="inline-flex items-center justify-center gap-1.5 text-[13px] font-medium text-crema/90">
-                        <KeyRound className="w-4 h-4 text-terracota" strokeWidth={2} />
-                        <span>PIN de retiro (dictar al Eco-Rider al entregar):</span>
+                    <div className="relative rounded-xl eco-alert-success px-4 py-3 flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-1.5 font-brand text-title-sm">
+                        <KeyRound className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                        <span>PIN de retiro (Eco-Rider):</span>
                       </span>
-                      <span className="block text-4xl font-extrabold tracking-[0.22em] eco-pin-digits">
+                      <span className="font-brand text-display-price tracking-[0.16em] tabular-nums">
                         {ord.pickupPin}
                       </span>
                     </div>
@@ -311,9 +342,9 @@ export function CaseritaOrdersTab({
 
                   {/* Validación directa de PIN en tienda para pickup */}
                   {!statusCopy.isDelivered && isPickup && (
-                    <div className="rounded-2xl eco-card p-3.5 space-y-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-[13px] font-medium eco-text-altiplano">
-                        <Store className="w-4 h-4" strokeWidth={2} />
+                    <div className="relative rounded-xl eco-inset p-3.5 space-y-2.5">
+                      <span className="inline-flex items-center gap-1.5 text-body-sm eco-text-altiplano">
+                        <KeyRound className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                         <span>Valida el PIN de retiro cuando el vecino recoja:</span>
                       </span>
                       <div className="flex items-center gap-2">
@@ -335,7 +366,7 @@ export function CaseritaOrdersTab({
                           type="button"
                           disabled={isBusy || pinVal.length < 4}
                           onClick={() => onConfirmPickup(ord.id, pinVal)}
-                          className="min-h-[48px] px-4 rounded-xl eco-btn-cta font-brand text-[14px] font-bold disabled:opacity-50"
+                          className="min-h-[48px] px-5 rounded-full eco-btn-cta font-brand text-label-lg whitespace-nowrap active:scale-[0.98] transition duration-state-change disabled:opacity-50"
                         >
                           {isBusy ? "Validando..." : "Confirmar retiro"}
                         </button>

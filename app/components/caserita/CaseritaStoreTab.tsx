@@ -60,7 +60,7 @@ export function CaseritaStoreTab({
     originUrl,
   });
 
-  const relativeStorePath = `/marketplace?casera=${encodeURIComponent(slug)}`;
+  const relativeStorePath = `/puesto/${encodeURIComponent(slug)}`;
 
   const handleCopyStoreLink = async () => {
     try {

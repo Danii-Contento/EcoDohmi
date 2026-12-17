@@ -195,11 +195,11 @@ export function buildWhatsAppShareStoreUrl(params: {
       /\/+$/,
       ""
     );
-  const storeUrl = `${base}/marketplace?casera=${encodeURIComponent(params.slug)}`;
+  const storeUrl = `${base}/puesto/${encodeURIComponent(params.slug)}`;
   const zoneNote = params.zoneName ? ` en ${params.zoneName}` : " en El Alto";
   const message = [
     `Hola vecino/a, ya tengo mi tienda digital de *${params.storeName}*${zoneNote} en EcoDohmi.`,
-    "Mira mis productos con el precio exacto de mi puesto (0% comisión) para recoger sin fila o pedir con envío sin emisiones:",
+    "Mira mis productos y precios del puesto en mi espacio digital de EcoDohmi:",
     storeUrl,
   ].join("\n");
 

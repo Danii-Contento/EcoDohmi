@@ -15,6 +15,7 @@ export interface EcoDohmiSession {
   buyerId?: string;
   merchantId?: string;
   riderId?: string;
+  isAdmin?: boolean;
 }
 
 function getHmacSecret(): string {
@@ -54,7 +55,12 @@ export function createExclusiveRiderSession(riderId: string): EcoDohmiSession {
   return clean ? { riderId: clean } : {};
 }
 
+export function createAdminSession(): EcoDohmiSession {
+  return { isAdmin: true };
+}
+
 function normalizeExclusiveSession(raw: EcoDohmiSession): EcoDohmiSession {
+  if (raw.isAdmin) return { isAdmin: true };
   if (raw.merchantId) return createExclusiveMerchantSession(raw.merchantId);
   if (raw.riderId) return createExclusiveRiderSession(raw.riderId);
   if (raw.buyerId) return createExclusiveBuyerSession(raw.buyerId);
@@ -92,6 +98,9 @@ export function parseSessionCookie(rawCookie?: string | null): EcoDohmiSession {
     ) as Record<string, unknown>;
 
     const session: EcoDohmiSession = {};
+    if (decoded.isAdmin === true) {
+      session.isAdmin = true;
+    }
     if (typeof decoded.buyerId === "string" && decoded.buyerId.trim()) {
       session.buyerId = decoded.buyerId.trim();
     }
@@ -129,7 +138,10 @@ export function applySessionCookie<T>(
 ): NextResponse<T> {
   const exclusive = normalizeExclusiveSession(session);
   const isEmpty =
-    !exclusive.buyerId && !exclusive.merchantId && !exclusive.riderId;
+    !exclusive.buyerId &&
+    !exclusive.merchantId &&
+    !exclusive.riderId &&
+    !exclusive.isAdmin;
 
   applyNoStoreHeaders(response);
 

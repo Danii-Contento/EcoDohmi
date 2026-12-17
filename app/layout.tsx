@@ -18,9 +18,9 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "EcoDohmi | Comercio Barrial de El Alto con 0% Comisión",
+  title: "EcoDohmi | Comercio Barrial de El Alto",
   description:
-    "Plataforma barrial ultraligera de El Alto, Bolivia. Tus caseras de siempre con tienda digital propia, precios reales (0% comisión), pago directo y envíos con Doble PIN.",
+    "Plataforma barrial ultraligera de El Alto, Bolivia. Tus caseras de siempre con tienda digital propia, pago directo y envíos con Doble PIN.",
   manifest: "/manifest.webmanifest",
 };
 

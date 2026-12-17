@@ -4,13 +4,14 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from "reac
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, ShoppingBasket } from "lucide-react";
 import { AppTopBar } from "@/app/components/AppTopBar";
+import { CaseraStorefrontView } from "@/app/components/CaseraStorefrontView";
 import { EcoCartDrawer } from "@/app/components/cart/EcoCartDrawer";
 import { MandadoLibreModal } from "@/app/components/MandadoLibreModal";
+import { MarketplaceFeaturedCaseras } from "@/app/components/MarketplaceFeaturedCaseras";
 import { MarketplaceFiltersBar } from "@/app/components/MarketplaceFiltersBar";
 import { MarketplaceHeroBanner } from "@/app/components/MarketplaceHeroBanner";
 import { MarketplaceProductCard } from "@/app/components/MarketplaceProductCard";
 import { OrderConfirmationCard } from "@/app/components/OrderConfirmationCard";
-import { QuickNeighborAuthModal } from "@/app/components/QuickNeighborAuthForm";
 import { QuickOrderModal } from "@/app/components/QuickOrderModal";
 import { SolidarityImpactBar } from "@/app/components/solidarity/SolidarityImpactBar";
 import { SolidarityMealModal } from "@/app/components/solidarity/SolidarityMealModal";
@@ -24,6 +25,7 @@ import {
 import { sanitizeUserError } from "@/app/lib/friendlyCopy";
 import {
   inferProductCategory,
+  MARKETPLACE_CATEGORIES,
   MarketplaceCategoryKey,
   normalizeFilterText,
 } from "@/app/lib/marketplaceFilters";
@@ -36,7 +38,6 @@ function MarketplaceContent() {
   const initialQuery = (searchParams.get("q") || "").trim();
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [featuredCasera, setFeaturedCasera] = useState<User | null>(null);
   const [buyer, setBuyer] = useState<User | null>(null);
   const [solidarityStats, setSolidarityStats] = useState<SolidarityStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -50,7 +51,6 @@ function MarketplaceContent() {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [mandadoOpen, setMandadoOpen] = useState(false);
   const [solidarityOpen, setSolidarityOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [cartUnlocked, setCartUnlocked] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -69,12 +69,8 @@ function MarketplaceContent() {
     try {
       setIsLoading(true);
       setError(null);
-      const productsUrl = caseraSlug
-        ? `/api/products?casera=${encodeURIComponent(caseraSlug)}`
-        : "/api/products";
-
       const [prodRes, userRes, solRes] = await Promise.all([
-        fetch(productsUrl, { cache: "no-store" }),
+        fetch("/api/products", { cache: "no-store" }),
         fetch("/api/users", { cache: "no-store" }),
         fetch("/api/solidarity", { cache: "no-store" }),
       ]);
@@ -83,15 +79,12 @@ function MarketplaceContent() {
         setError(sanitizeUserError(prodData.error));
       } else {
         setProducts(Array.isArray(prodData.products) ? prodData.products : []);
-        setFeaturedCasera(prodData.featuredCasera ?? null);
       }
 
       if (userRes.ok) {
         const userData = await userRes.json();
         setBuyer(userData.buyer ?? null);
-        if (userData.buyer) {
-          setCartUnlocked(true);
-        }
+        if (userData.buyer) setCartUnlocked(true);
       }
 
       if (solRes.ok) {
@@ -103,7 +96,7 @@ function MarketplaceContent() {
     } finally {
       setIsLoading(false);
     }
-  }, [caseraSlug]);
+  }, []);
 
   const refreshSolidarity = useCallback(async () => {
     try {
@@ -118,8 +111,10 @@ function MarketplaceContent() {
   }, []);
 
   useEffect(() => {
-    void loadMarketplace();
-  }, [loadMarketplace]);
+    if (!caseraSlug) {
+      void loadMarketplace();
+    }
+  }, [caseraSlug, loadMarketplace]);
 
   const handleAddToCart = (product: Product) => {
     setCartNotice(null);
@@ -173,7 +168,7 @@ function MarketplaceContent() {
       if (selectedCategory !== "all" && inferProductCategory(item) !== selectedCategory) {
         return false;
       }
-      if (!caseraSlug && selectedZoneId !== "all" && item.sellerZoneId !== selectedZoneId) {
+      if (selectedZoneId !== "all" && item.sellerZoneId !== selectedZoneId) {
         return false;
       }
       if (q) {
@@ -184,26 +179,39 @@ function MarketplaceContent() {
       }
       return true;
     });
-  }, [products, selectedCategory, selectedZoneId, searchQuery, caseraSlug]);
+  }, [products, selectedCategory, selectedZoneId, searchQuery]);
+
+  const groupedByCategory = useMemo(() => {
+    return MARKETPLACE_CATEGORIES.filter((c) => c.key !== "all")
+      .map((cat) => ({
+        key: cat.key,
+        label: cat.label,
+        items: filteredProducts.filter((p) => inferProductCategory(p) === cat.key),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [filteredProducts]);
+
+  if (caseraSlug) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <AppTopBar />
+        <CaseraStorefrontView caseraSlug={caseraSlug} />
+      </div>
+    );
+  }
+
+  const showGroupedRows = selectedCategory === "all" && !searchQuery.trim();
 
   return (
     <div className="min-h-screen flex flex-col">
       <AppTopBar />
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5">
-        <MarketplaceHeroBanner
-          caseraSlug={caseraSlug}
-          featuredCasera={featuredCasera}
-          products={products}
-          buyer={buyer}
-          onOpenAuth={() => setAuthModalOpen(true)}
-          onOpenMandado={() => setMandadoOpen(true)}
-        />
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-8 flex flex-col gap-4">
+        <MarketplaceHeroBanner buyer={buyer} searchQuery={searchQuery} selectedZoneId={selectedZoneId} onSearchChange={setSearchQuery} onZoneChange={setSelectedZoneId} onOpenMandado={() => setMandadoOpen(true)} />
+        <MarketplaceFiltersBar selectedCategory={selectedCategory} onCategoryChange={setSelectedCategory} />
+        <SolidarityImpactBar stats={solidarityStats} onOpenSolidarityModal={() => setSolidarityOpen(true)} />
 
-        <SolidarityImpactBar
-          stats={solidarityStats}
-          onOpenSolidarityModal={() => setSolidarityOpen(true)}
-        />
+        <MarketplaceFeaturedCaseras products={products} />
 
         {confirmedOrder && (
           <OrderConfirmationCard
@@ -218,20 +226,10 @@ function MarketplaceContent() {
         )}
 
         {cartNotice && (
-          <div className="p-3 rounded-xl eco-alert-success text-[13px] font-medium">
+          <div className="p-3 rounded-2xl eco-alert-success text-[13px] font-medium">
             {cartNotice}
           </div>
         )}
-
-        <MarketplaceFiltersBar
-          caseraSlug={caseraSlug}
-          searchQuery={searchQuery}
-          selectedZoneId={selectedZoneId}
-          selectedCategory={selectedCategory}
-          onSearchChange={setSearchQuery}
-          onZoneChange={setSelectedZoneId}
-          onCategoryChange={setSelectedCategory}
-        />
 
         {error && (
           <div
@@ -244,37 +242,78 @@ function MarketplaceContent() {
         )}
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="h-72 rounded-2xl eco-card animate-pulse" />
-            <div className="h-72 rounded-2xl eco-card animate-pulse" />
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+            <div className="h-44 rounded-2xl eco-card animate-pulse" />
+            <div className="h-44 rounded-2xl eco-card animate-pulse" />
+            <div className="h-44 rounded-2xl eco-card animate-pulse" />
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="rounded-2xl eco-card p-7 text-center space-y-2">
+          <div className="rounded-2xl eco-card p-6 text-center space-y-2">
             <div className="w-12 h-12 mx-auto rounded-2xl eco-inset flex items-center justify-center eco-text-altiplano">
               <ShoppingBasket className="w-6 h-6" strokeWidth={2} />
             </div>
-            <h2 className="font-brand text-xl font-bold eco-text">
+            <h2 className="font-brand text-headline-md eco-text">
               No encontramos productos con ese filtro
             </h2>
-            <p className="text-[14px] eco-text-muted">
+            <p className="text-body-md eco-text-muted">
               Prueba otra categoría, otra zona o solicita un Mandado Libre en El Alto.
             </p>
           </div>
-        ) : (
-          <section
-            aria-label="Productos disponibles"
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-          >
-            {filteredProducts.map((item) => (
-              <MarketplaceProductCard
-                key={item.id}
-                product={item}
-                hideStoreLink={Boolean(caseraSlug)}
-                cartUnlocked={cartUnlocked}
-                onOrderClick={(prod) => setActiveProduct(prod)}
-                onAddToCart={handleAddToCart}
-              />
+        ) : showGroupedRows ? (
+          <div className="space-y-5">
+            {groupedByCategory.map((group) => (
+              <section key={group.key} aria-label={group.label} className="space-y-2.5">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-brand text-headline-md eco-text shrink-0">
+                    {group.label}
+                  </h2>
+                  <div className="flex-1 h-px bg-arena dark:bg-altiplano/60" />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory(group.key)}
+                    className="text-body-sm eco-text-altiplano hover:underline shrink-0"
+                  >
+                    Ver
+                  </button>
+                </div>
+
+                <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-3 md:grid-cols-4 sm:gap-3.5">
+                  {group.items.map((item) => (
+                    <div key={item.id} className="w-[138px] shrink-0 sm:w-auto">
+                      <MarketplaceProductCard
+                        product={item}
+                        cartUnlocked={cartUnlocked}
+                        onOrderClick={(prod) => setActiveProduct(prod)}
+                        onAddToCart={handleAddToCart}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
             ))}
+          </div>
+        ) : (
+          <section aria-label="Resultados del mercado" className="space-y-2.5">
+            <div className="flex items-center gap-3">
+              <h2 className="font-brand text-headline-md eco-text shrink-0">
+                {selectedCategory === "all" ? "Resultados" : selectedCategory}
+              </h2>
+              <div className="flex-1 h-px bg-arena dark:bg-altiplano/60" />
+              <span className="text-body-sm eco-text-muted tabular-nums shrink-0">
+                {filteredProducts.length}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {filteredProducts.map((item) => (
+                <MarketplaceProductCard
+                  key={item.id}
+                  product={item}
+                  cartUnlocked={cartUnlocked}
+                  onOrderClick={(prod) => setActiveProduct(prod)}
+                  onAddToCart={handleAddToCart}
+                />
+              ))}
+            </div>
           </section>
         )}
       </main>
@@ -283,43 +322,12 @@ function MarketplaceContent() {
         items={cartItems}
         buyer={buyer}
         onUpdateQty={handleUpdateCartQty}
-        onClearCart={() => {
-          writeStoredCart([]);
-          setCartItems([]);
-        }}
+        onClearCart={() => { writeStoredCart([]); setCartItems([]); }}
         onOrderCreated={handleOrderCreated}
       />
-
-      <QuickOrderModal
-        product={activeProduct}
-        buyer={buyer}
-        onClose={() => setActiveProduct(null)}
-        onOrderCreated={handleOrderCreated}
-      />
-
-      <SolidarityMealModal
-        open={solidarityOpen}
-        products={products}
-        buyer={buyer}
-        onClose={() => setSolidarityOpen(false)}
-        onOrderCreated={handleOrderCreated}
-      />
-
-      <MandadoLibreModal
-        open={mandadoOpen}
-        buyer={buyer}
-        onClose={() => setMandadoOpen(false)}
-        onOrderCreated={handleOrderCreated}
-      />
-
-      <QuickNeighborAuthModal
-        open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={(u) => {
-          setBuyer(u);
-          setCartUnlocked(true);
-        }}
-      />
+      <QuickOrderModal product={activeProduct} buyer={buyer} onClose={() => setActiveProduct(null)} onOrderCreated={handleOrderCreated} />
+      <SolidarityMealModal open={solidarityOpen} products={products} buyer={buyer} onClose={() => setSolidarityOpen(false)} onOrderCreated={handleOrderCreated} />
+      <MandadoLibreModal open={mandadoOpen} buyer={buyer} onClose={() => setMandadoOpen(false)} onOrderCreated={handleOrderCreated} />
     </div>
   );
 }

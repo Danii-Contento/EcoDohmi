@@ -39,6 +39,9 @@ export async function quickNeighborLogin(input: {
     if (row.role !== "buyer") {
       return { ok: false, error: "Este celular pertenece a un puesto o repartidor." };
     }
+    if (row.is_blocked) {
+      return { ok: false, error: "Esta cuenta fue suspendida por administración." };
+    }
     if (row.password_pin && row.password_pin !== pin) {
       return { ok: false, error: "PIN de 4 dígitos incorrecto para este celular." };
     }
@@ -51,6 +54,9 @@ export async function quickNeighborLogin(input: {
   if (existingMem) {
     if (existingMem.role !== "buyer") {
       return { ok: false, error: "Este celular pertenece a un puesto o repartidor." };
+    }
+    if (existingMem.isBlocked) {
+      return { ok: false, error: "Esta cuenta fue suspendida por administración." };
     }
     if (existingMem.passwordPin && existingMem.passwordPin !== pin) {
       return { ok: false, error: "PIN de 4 dígitos incorrecto para este celular." };
@@ -232,6 +238,9 @@ export async function loginByRolePhonePin(
     query: `select=*&role=eq.${role}&phone=eq.${encodeURIComponent(phone)}&limit=1`,
   });
   if (rows && rows.length > 0) {
+    if (rows[0].is_blocked) {
+      return { ok: false, error: "Esta cuenta fue suspendida por administración." };
+    }
     if (rows[0].password_pin && rows[0].password_pin !== pin) {
       return { ok: false, error: "PIN de 4 dígitos incorrecto." };
     }
@@ -242,6 +251,9 @@ export async function loginByRolePhonePin(
     (u) => u.role === role && areSameBolivianPhone(u.phone, phone)
   );
   if (!mem) return { ok: false, error: "No encontramos una cuenta con ese celular." };
+  if (mem.isBlocked) {
+    return { ok: false, error: "Esta cuenta fue suspendida por administración." };
+  }
   if (mem.passwordPin !== pin) return { ok: false, error: "PIN de 4 dígitos incorrecto." };
   return { ok: true, user: stripPin(mem, true, 0) };
 }

@@ -51,9 +51,13 @@ CREATE TABLE IF NOT EXISTS public.users (
   selfie_url TEXT NOT NULL DEFAULT '',
   ci_photo_url TEXT NOT NULL DEFAULT '',
   rider_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 3. TABLA: products (Catálogo de comida y abarrotes en Bs, 0% comisión)
 CREATE TABLE IF NOT EXISTS public.products (

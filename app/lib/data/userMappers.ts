@@ -32,6 +32,7 @@ export interface DbUserRow {
   selfie_url?: string | null;
   ci_photo_url?: string | null;
   rider_verified?: boolean | null;
+  is_blocked?: boolean | null;
   created_at?: string | null;
 }
 
@@ -58,6 +59,7 @@ export function mapDbRowToUser(
     hasPin: Boolean(row.password_pin),
     email: row.email ?? undefined,
     isLoggedIn,
+    isBlocked: Boolean(row.is_blocked),
     isOpen: row.is_open ?? true,
     digitalKitPaid: Boolean(row.digital_kit_paid),
     digitalKitAmountBs: Number(row.digital_kit_amount_bs ?? 0),
